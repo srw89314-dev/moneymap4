@@ -1,0 +1,625 @@
+// In production, set NEXT_PUBLIC_API_BASE to your deployed backend's URL
+// (e.g. https://moneymap-api.onrender.com/api). Falls back to local dev.
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000/api";
+
+const TOKEN_KEY = "mm_token";
+
+export const authToken = {
+  get: (): string | null =>
+    typeof window !== "undefined" ? localStorage.getItem(TOKEN_KEY) : null,
+  set: (token: string): void => {
+    if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
+  },
+  clear: (): void => {
+    if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
+  },
+};
+
+// Every API call goes through this instead of calling fetch() directly, so
+// the login token is automatically attached — and a 401 (bad/expired token)
+// clears the stored token and bounces to the login screen in one place
+// instead of needing that logic repeated at every call site.
+function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+  const token = authToken.get();
+  return fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  }).then((res) => {
+    if (res.status === 401 && typeof window !== "undefined") {
+      authToken.clear();
+      if (window.location.pathname !== "/login") {
+        window.location.href = "/login";
+      }
+    }
+    return res;
+  });
+}
+
+export interface Debt {
+  id: number;
+  name: string;
+  balance: number;
+  interest_rate: number;
+  minimum_payment: number;
+  debt_type: "credit_card" | "student_loan" | "auto" | "personal" | "other";
+}
+
+export type DebtInput = Omit<Debt, "id">;
+
+export interface PayoffMonth {
+  month: number;
+  total_balance: number;
+}
+
+export interface PayoffPlan {
+  strategy: "snowball" | "avalanche";
+  months_to_payoff: number;
+  payoff_date: string;
+  total_interest_paid: number;
+  interest_saved_vs_minimum: number;
+  timeline: PayoffMonth[];
+  payoff_order: string[];
+}
+
+export interface DebtSummary {
+  total_balance: number;
+  total_minimum_payment: number;
+  average_interest_rate: number;
+  debt_freedom_score: number;
+  snowball: PayoffPlan;
+  avalanche: PayoffPlan;
+}
+
+async function handle<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Request failed (${res.status})`);
+  }
+  return res.json();
+}
+
+export interface EFTransaction {
+  id: number;
+  amount: number;
+  note: string | null;
+  transaction_date: string;
+}
+
+export interface EFMilestone {
+  percent: number;
+  reached: boolean;
+  amount: number;
+}
+
+export interface EFSummary {
+  current_balance: number;
+  monthly_essential_expenses: number;
+  target_months: number;
+  target_amount: number;
+  months_covered: number;
+  percent_funded: number;
+  milestones: EFMilestone[];
+  recommendation: string;
+  transactions: EFTransaction[];
+}
+
+export type BudgetCategoryType = "fixed" | "variable" | "subscription" | "savings";
+
+export interface BudgetLineItem {
+  id: number;
+  name: string;
+  category_type: BudgetCategoryType;
+  planned_amount: number;
+}
+
+export interface BudgetCategoryTotal {
+  category_type: BudgetCategoryType;
+  total: number;
+  items: BudgetLineItem[];
+}
+
+export interface BudgetSummary {
+  monthly_income: number;
+  total_allocated: number;
+  leftover: number;
+  savings_rate: number;
+  budget_score: number;
+  categories: BudgetCategoryTotal[];
+}
+
+export type SavingsGoalCategory = "vacation" | "holiday" | "car" | "house" | "custom";
+
+export interface SavingsGoalTransaction {
+  id: number;
+  goal_id: number;
+  amount: number;
+  note: string | null;
+  transaction_date: string;
+}
+
+export interface SavingsGoal {
+  id: number;
+  name: string;
+  category: SavingsGoalCategory;
+  target_amount: number;
+  target_date: string | null;
+  current_amount: number;
+  percent_complete: number;
+  remaining_amount: number;
+  monthly_needed: number | null;
+  transactions: SavingsGoalTransaction[];
+}
+
+export type IncomeSourceType = "salary" | "side_hustle" | "bonus" | "other";
+export type IncomeFrequency =
+  | "weekly"
+  | "biweekly"
+  | "semimonthly"
+  | "monthly"
+  | "annual"
+  | "one_time";
+
+export interface IncomeSource {
+  id: number;
+  name: string;
+  source_type: IncomeSourceType;
+  amount: number;
+  frequency: IncomeFrequency;
+  is_active: boolean;
+  monthly_equivalent: number;
+}
+
+export interface IncomeSummary {
+  total_monthly_income: number;
+  one_time_total: number;
+  active_source_count: number;
+  sources: IncomeSource[];
+}
+
+export type AssetCategory = "cash" | "investment" | "real_estate" | "vehicle" | "other";
+
+export interface Asset {
+  id: number;
+  name: string;
+  category: AssetCategory;
+  value: number;
+}
+
+export interface Liability {
+  id: number;
+  name: string;
+  balance: number;
+}
+
+export interface NetWorthSnapshot {
+  id: number;
+  snapshot_date: string;
+  total_assets: number;
+  total_liabilities: number;
+  net_worth: number;
+}
+
+export interface NetWorthSummary {
+  total_assets: number;
+  total_liabilities: number;
+  net_worth: number;
+  assets: Asset[];
+  liabilities: Liability[];
+  snapshots: NetWorthSnapshot[];
+}
+
+export type ExpenseCategory =
+  | "housing"
+  | "transportation"
+  | "food"
+  | "entertainment"
+  | "shopping"
+  | "health"
+  | "utilities"
+  | "subscriptions"
+  | "other";
+
+export interface Expense {
+  id: number;
+  description: string;
+  amount: number;
+  category: ExpenseCategory;
+  expense_date: string;
+}
+
+export interface CategoryBreakdown {
+  category: string;
+  total: number;
+}
+
+export interface ExpenseSummary {
+  month: string;
+  total_spent: number;
+  transaction_count: number;
+  biggest_category: string | null;
+  category_breakdown: CategoryBreakdown[];
+  expenses: Expense[];
+}
+
+export type CalendarEventType = "bill" | "payday" | "subscription" | "renewal" | "other";
+export type CalendarRecurrence = "none" | "monthly" | "annual";
+
+export interface CalendarEvent {
+  id: number;
+  name: string;
+  event_type: CalendarEventType;
+  amount: number | null;
+  due_date: string;
+  recurrence: CalendarRecurrence;
+}
+
+export interface CalendarSummary {
+  month: string;
+  total_bills_due: number;
+  upcoming_count: number;
+  events: CalendarEvent[];
+}
+
+export type InvestmentAccountType =
+  | "brokerage"
+  | "401k"
+  | "ira"
+  | "roth_ira"
+  | "crypto"
+  | "other";
+export type RiskLevel = "conservative" | "moderate" | "aggressive";
+
+export interface Investment {
+  id: number;
+  name: string;
+  account_type: InvestmentAccountType;
+  current_value: number;
+  cost_basis: number;
+  risk_level: RiskLevel;
+  gain_loss: number;
+  gain_loss_percent: number;
+}
+
+export interface InvestmentAllocationSlice {
+  account_type: string;
+  total: number;
+}
+
+export interface GrowthPoint {
+  year: number;
+  value: number;
+}
+
+export interface InvestmentSummary {
+  total_value: number;
+  total_cost_basis: number;
+  total_gain_loss: number;
+  total_gain_loss_percent: number;
+  risk_score: number;
+  allocation: InvestmentAllocationSlice[];
+  projected_growth: GrowthPoint[];
+  accounts: Investment[];
+}
+
+export interface RetirementGrowthPoint {
+  age: number;
+  balance: number;
+}
+
+export interface RetirementSummary {
+  current_age: number;
+  retirement_age: number;
+  years_to_retirement: number;
+  current_savings: number;
+  monthly_contribution: number;
+  expected_annual_return: number;
+  desired_annual_income: number;
+  projected_balance: number;
+  sustainable_annual_income: number;
+  income_gap: number;
+  on_track: boolean;
+  readiness_score: number;
+  growth_timeline: RetirementGrowthPoint[];
+}
+
+export const api = {
+  login: (password: string): Promise<{ token: string }> =>
+    fetch(`${API_BASE}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    }).then((r) => handle(r)),
+
+  listDebts: (): Promise<Debt[]> =>
+    apiFetch(`${API_BASE}/debts`).then((r) => handle(r)),
+
+  createDebt: (debt: DebtInput): Promise<Debt> =>
+    apiFetch(`${API_BASE}/debts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(debt),
+    }).then((r) => handle(r)),
+
+  updateDebt: (id: number, debt: Partial<DebtInput>): Promise<Debt> =>
+    apiFetch(`${API_BASE}/debts/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(debt),
+    }).then((r) => handle(r)),
+
+  deleteDebt: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/debts/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete debt");
+    }),
+
+  getSummary: (extraPayment: number = 0): Promise<DebtSummary> =>
+    apiFetch(`${API_BASE}/debts/summary?extra_payment=${extraPayment}`).then((r) =>
+      handle(r)
+    ),
+
+  getEmergencyFundSummary: (): Promise<EFSummary> =>
+    apiFetch(`${API_BASE}/emergency-fund/summary`).then((r) => handle(r)),
+
+  updateEmergencyFundSettings: (
+    monthlyExpenses: number,
+    targetMonths: number
+  ): Promise<void> =>
+    apiFetch(`${API_BASE}/emergency-fund/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        monthly_essential_expenses: monthlyExpenses,
+        target_months: targetMonths,
+      }),
+    }).then((r) => handle(r)),
+
+  addEmergencyFundTransaction: (
+    amount: number,
+    note?: string
+  ): Promise<EFTransaction> =>
+    apiFetch(`${API_BASE}/emergency-fund/transactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount, note }),
+    }).then((r) => handle(r)),
+
+  deleteEmergencyFundTransaction: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/emergency-fund/transactions/${id}`, {
+      method: "DELETE",
+    }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete transaction");
+    }),
+
+  getBudgetSummary: (): Promise<BudgetSummary> =>
+    apiFetch(`${API_BASE}/budget/summary`).then((r) => handle(r)),
+
+  updateBudgetSettings: (monthlyIncome: number): Promise<void> =>
+    apiFetch(`${API_BASE}/budget/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ monthly_income: monthlyIncome }),
+    }).then((r) => handle(r)),
+
+  addBudgetItem: (
+    name: string,
+    categoryType: BudgetCategoryType,
+    plannedAmount: number
+  ): Promise<BudgetLineItem> =>
+    apiFetch(`${API_BASE}/budget/items`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        category_type: categoryType,
+        planned_amount: plannedAmount,
+      }),
+    }).then((r) => handle(r)),
+
+  deleteBudgetItem: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/budget/items/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete item");
+    }),
+
+  listSavingsGoals: (): Promise<SavingsGoal[]> =>
+    apiFetch(`${API_BASE}/savings-goals`).then((r) => handle(r)),
+
+  createSavingsGoal: (
+    name: string,
+    category: SavingsGoalCategory,
+    targetAmount: number,
+    targetDate?: string
+  ): Promise<SavingsGoal> =>
+    apiFetch(`${API_BASE}/savings-goals`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        category,
+        target_amount: targetAmount,
+        target_date: targetDate || null,
+      }),
+    }).then((r) => handle(r)),
+
+  deleteSavingsGoal: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/savings-goals/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete goal");
+    }),
+
+  addSavingsGoalTransaction: (
+    goalId: number,
+    amount: number,
+    note?: string
+  ): Promise<SavingsGoal> =>
+    apiFetch(`${API_BASE}/savings-goals/${goalId}/transactions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount, note }),
+    }).then((r) => handle(r)),
+
+  getIncomeSummary: (): Promise<IncomeSummary> =>
+    apiFetch(`${API_BASE}/income/summary`).then((r) => handle(r)),
+
+  createIncomeSource: (
+    name: string,
+    sourceType: IncomeSourceType,
+    amount: number,
+    frequency: IncomeFrequency
+  ): Promise<IncomeSource> =>
+    apiFetch(`${API_BASE}/income`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        source_type: sourceType,
+        amount,
+        frequency,
+      }),
+    }).then((r) => handle(r)),
+
+  updateIncomeSource: (
+    id: number,
+    updates: Partial<{ is_active: boolean }>
+  ): Promise<IncomeSource> =>
+    apiFetch(`${API_BASE}/income/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }).then((r) => handle(r)),
+
+  deleteIncomeSource: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/income/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete income source");
+    }),
+
+  getNetWorthSummary: (): Promise<NetWorthSummary> =>
+    apiFetch(`${API_BASE}/net-worth/summary`).then((r) => handle(r)),
+
+  createAsset: (
+    name: string,
+    category: AssetCategory,
+    value: number
+  ): Promise<Asset> =>
+    apiFetch(`${API_BASE}/net-worth/assets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, category, value }),
+    }).then((r) => handle(r)),
+
+  deleteAsset: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/net-worth/assets/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete asset");
+    }),
+
+  logNetWorthSnapshot: (): Promise<NetWorthSnapshot> =>
+    apiFetch(`${API_BASE}/net-worth/snapshot`, { method: "POST" }).then((r) =>
+      handle(r)
+    ),
+
+  getExpenseSummary: (month?: string): Promise<ExpenseSummary> =>
+    fetch(
+      `${API_BASE}/expenses/summary${month ? `?month=${month}` : ""}`
+    ).then((r) => handle(r)),
+
+  createExpense: (
+    description: string,
+    amount: number,
+    category: ExpenseCategory,
+    expenseDate?: string
+  ): Promise<Expense> =>
+    apiFetch(`${API_BASE}/expenses`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        description,
+        amount,
+        category,
+        expense_date: expenseDate || null,
+      }),
+    }).then((r) => handle(r)),
+
+  deleteExpense: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/expenses/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete expense");
+    }),
+
+  getCalendarSummary: (month?: string): Promise<CalendarSummary> =>
+    fetch(
+      `${API_BASE}/calendar/summary${month ? `?month=${month}` : ""}`
+    ).then((r) => handle(r)),
+
+  createCalendarEvent: (
+    name: string,
+    eventType: CalendarEventType,
+    dueDate: string,
+    recurrence: CalendarRecurrence,
+    amount?: number
+  ): Promise<CalendarEvent> =>
+    apiFetch(`${API_BASE}/calendar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        event_type: eventType,
+        due_date: dueDate,
+        recurrence,
+        amount: amount ?? null,
+      }),
+    }).then((r) => handle(r)),
+
+  deleteCalendarEvent: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/calendar/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete event");
+    }),
+
+  getInvestmentSummary: (
+    annualReturnRate: number = 7,
+    years: number = 20
+  ): Promise<InvestmentSummary> =>
+    fetch(
+      `${API_BASE}/investments/summary?annual_return_rate=${annualReturnRate}&years=${years}`
+    ).then((r) => handle(r)),
+
+  createInvestment: (
+    name: string,
+    accountType: InvestmentAccountType,
+    currentValue: number,
+    costBasis: number,
+    riskLevel: RiskLevel
+  ): Promise<Investment> =>
+    apiFetch(`${API_BASE}/investments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name,
+        account_type: accountType,
+        current_value: currentValue,
+        cost_basis: costBasis,
+        risk_level: riskLevel,
+      }),
+    }).then((r) => handle(r)),
+
+  deleteInvestment: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/investments/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete investment");
+    }),
+
+  getRetirementSummary: (): Promise<RetirementSummary> =>
+    apiFetch(`${API_BASE}/retirement/summary`).then((r) => handle(r)),
+
+  updateRetirementSettings: (settings: {
+    current_age: number;
+    retirement_age: number;
+    current_savings: number;
+    monthly_contribution: number;
+    expected_annual_return: number;
+    desired_annual_income: number;
+  }): Promise<void> =>
+    apiFetch(`${API_BASE}/retirement/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settings),
+    }).then((r) => handle(r)),
+};
