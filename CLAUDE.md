@@ -106,23 +106,34 @@ Tracker, Financial Calendar (recurring bills/paydays/subscriptions),
 Investments (holdings, gain/loss, growth projection), Retirement (growth
 projection, settings), and a password-gate login system protecting the app.
 
-## What's next (in priority order, per user's plan)
+## What's next
 
-1. Global "Quick Add" (currently a decorative dead button in the top bar)
-2. Edit capability for remaining modules (only Debt Center has it so far —
-   everything else is add/delete only)
-3. Credit Center, Insurance Review
-4. Smart Alerts (proactive notices, e.g. "emergency fund dropped below X")
-5. CSV export / data backup (before touching deployment)
-6. Tax Center, Estate Planning, Document Vault, Financial Education
-7. **Login + multi-user auth + cloud deployment** — explicitly saved for
-   last, as a dedicated phase. The single-password gate above is a stopgap,
-   not this. This phase requires adding `user_id` to every table and
-   updating every endpoint — don't attempt this incrementally alongside
-   feature work; do it as one focused pass once the feature set is more
-   complete. Deployment target when this phase starts: Netlify (frontend),
-   Render (backend API), Neon (Postgres — Render's free Postgres tier
-   deletes itself after 30 days, Neon's does not).
+**`ROADMAP.md` is the up-to-date source of truth for order and detail —
+read it, don't rely on a summary here.** As of 2026-09-08, the shape of the
+plan is:
+
+1. **Before Going Live** (blocking, do first): fix the sidebar/nav so it's
+   actually usable on a phone (currently a fixed-width column with zero
+   responsive behavior — see `components/layout/Sidebar.tsx`), add
+   rate-limiting to the login endpoint, confirm real secrets are set on the
+   host, then deploy (Netlify + Render + Neon).
+2. **Vision: Digital Financial Assistant**, decided 2026-09-08 — build in
+   order: rule-based Smart Alerts → a general forecasting/what-if engine
+   (generalizes the projection pattern already in Investments/Retirement/
+   debt payoff) → an AI-backed ask-it-anything assistant that reasons over
+   the user's real data (this last one is a meaningfully bigger lift than
+   anything built so far — real LLM API integration, ongoing usage cost,
+   and the user's financial data gets sent to that API per question; the
+   user has consciously accepted that tradeoff for their own tool).
+3. Remaining feature modules (Quick Add, edit-everywhere, Credit Center,
+   Insurance, CSV export, Tax Center, Estate Planning, Document Vault,
+   Financial Education) — flexible order, can interleave with #2.
+
+**Important distinction:** the deployment in #1 is single-user (the
+existing password gate is sufficient for it) and does NOT require the
+multi-user/`user_id`-per-table rebuild — that's a separate, optional item,
+only needed if this ever stops being a single-user tool. Don't conflate
+the two like earlier versions of this file did.
 
 ## Working style the user is used to
 
