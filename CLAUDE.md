@@ -8,7 +8,9 @@ where this app was originally built.
 
 MoneyMap is a personal financial operating system — dashboard, debt payoff
 planner, budget, savings goals, income tracking, net worth, expense tracking,
-and a financial calendar, all built as a real full-stack app (not a demo).
+investments, retirement planning, and a financial calendar, all built as a
+real full-stack app (not a demo). It is currently single-user, for the
+project owner's own use only.
 
 Long-term vision (from the original project brief): a platform in the spirit
 of YNAB / Monarch / Empower, with a distinctive "Bruce Wayne financial
@@ -27,7 +29,8 @@ outcome framing. Building a great, real product is a worthy goal on its own.
 - **Backend:** FastAPI (Python) + SQLAlchemy ORM
 - **Database:** SQLite (file at `backend/data/moneymap.db`) — this file is
   the user's real data. NEVER delete, overwrite, or instruct deletion of
-  this file without explicit confirmation.
+  this file without explicit confirmation. **It must also never be
+  committed to git — see Known past mistakes, #4.**
 
 ## Design system (defined in `tailwind.config.ts`)
 
@@ -62,6 +65,13 @@ outcome framing. Building a great, real product is a worthy goal on its own.
   Fund/Budget/Net Worth summaries rather than storing its own numbers;
   Income Center has a "Sync to Budget" action that pushes into Budget's
   income setting.
+- Auth is a password gate (single shared `APP_PASSWORD`, not per-user
+  accounts) enforced by the backend, issuing a signed token via
+  `itsdangerous`. `components/AuthGuard.tsx` wraps protected pages on the
+  frontend; `backend/auth.py` + `backend/routers/auth.py` handle the
+  backend side. This is intentionally NOT the multi-user system described
+  in "What's next" below — it's just enough to keep the app from being
+  wide open if it's ever reachable outside localhost.
 
 ## Known past mistakes — avoid repeating these
 
@@ -78,29 +88,41 @@ outcome framing. Building a great, real product is a worthy goal on its own.
    the live project.
 3. Sidebar links must exactly match route folder names in `app/` — a past
    mismatch (`/savings` vs `/savings-goals`) caused a broken nav link.
+4. **The real `backend/data/moneymap.db` file was accidentally committed**
+   in the project's first git commit and pushed to GitHub before anyone
+   caught it (fixed 2026-09-08 via `git rm --cached` + amending that commit
+   + a force-push). `.gitignore` now explicitly excludes
+   `backend/data/*.db`. Before ever running `git add .` or similar broad
+   staging, especially after adding a feature that writes new local files
+   (exports, caches, logs, generated reports), double-check `.gitignore`
+   actually covers them — don't assume it does.
 
 ## What's already built (working, tested by the user)
 
 Dashboard (live data), Debt Center (full CRUD incl. edit, snowball/avalanche
 payoff simulation), Emergency Fund, Budget Center, Savings Goals, Income
 Center, Net Worth (auto-synced liabilities, manual snapshots), Expense
-Tracker, Financial Calendar (recurring bills/paydays/subscriptions).
+Tracker, Financial Calendar (recurring bills/paydays/subscriptions),
+Investments (holdings, gain/loss, growth projection), Retirement (growth
+projection, settings), and a password-gate login system protecting the app.
 
 ## What's next (in priority order, per user's plan)
 
 1. Global "Quick Add" (currently a decorative dead button in the top bar)
 2. Edit capability for remaining modules (only Debt Center has it so far —
    everything else is add/delete only)
-3. Investments, Retirement modules
-4. Credit Center, Insurance Review
-5. Smart Alerts (proactive notices, e.g. "emergency fund dropped below X")
-6. CSV export / data backup (before touching deployment)
-7. Tax Center, Estate Planning, Document Vault, Financial Education
-8. **Login + multi-user auth + cloud deployment** — explicitly saved for
-   last, as a dedicated phase. This requires adding `user_id` to every
-   table and updating every endpoint — don't attempt this incrementally
-   alongside feature work; do it as one focused pass once the feature set
-   is more complete.
+3. Credit Center, Insurance Review
+4. Smart Alerts (proactive notices, e.g. "emergency fund dropped below X")
+5. CSV export / data backup (before touching deployment)
+6. Tax Center, Estate Planning, Document Vault, Financial Education
+7. **Login + multi-user auth + cloud deployment** — explicitly saved for
+   last, as a dedicated phase. The single-password gate above is a stopgap,
+   not this. This phase requires adding `user_id` to every table and
+   updating every endpoint — don't attempt this incrementally alongside
+   feature work; do it as one focused pass once the feature set is more
+   complete. Deployment target when this phase starts: Netlify (frontend),
+   Render (backend API), Neon (Postgres — Render's free Postgres tier
+   deletes itself after 30 days, Neon's does not).
 
 ## Working style the user is used to
 
@@ -114,3 +136,11 @@ Tracker, Financial Calendar (recurring bills/paydays/subscriptions).
   local hobby project realistically becoming a billion-dollar acquisition
   target is not a grounded expectation. Keep encouragement genuine and
   effort-quality-focused rather than feeding that specific fantasy.
+- The user also works from a separate Cowork (claude.ai) project for
+  planning, docs, and lightweight file/deployment-dashboard work. That
+  environment has file access to this folder and can control apps on
+  screen, but has no real terminal — it can't run npm/git/python directly.
+  Hands-on feature development happens here, in Claude Code, with real
+  terminal access. If picking up work described as "in progress from
+  Cowork," check this file and ROADMAP.md first for what was actually done
+  versus just discussed.
