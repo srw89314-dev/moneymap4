@@ -112,11 +112,10 @@ projection, settings), and a password-gate login system protecting the app.
 read it, don't rely on a summary here.** As of 2026-09-08, the shape of the
 plan is:
 
-1. **Before Going Live** (blocking, do first): fix the sidebar/nav so it's
-   actually usable on a phone (currently a fixed-width column with zero
-   responsive behavior — see `components/layout/Sidebar.tsx`), add
-   rate-limiting to the login endpoint, confirm real secrets are set on the
-   host, then deploy (Netlify + Render + Neon).
+1. **Before Going Live** (blocking, do first): mobile-responsive nav and
+   login rate-limiting are done as of 2026-09-08 (see ROADMAP.md for what
+   changed) — what's left is confirming real secrets are set on the host,
+   then deploying (Netlify + Render + Neon).
 2. **Vision: Digital Financial Assistant**, decided 2026-09-08 — build in
    order: rule-based Smart Alerts → a general forecasting/what-if engine
    (generalizes the projection pattern already in Investments/Retirement/

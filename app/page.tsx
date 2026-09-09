@@ -110,7 +110,7 @@ export default function DashboardPage() {
           <FinancialGradeGauge score={grade} label="Overall Financial Health" />
         </div>
 
-        <div className="lg:col-span-2 grid grid-cols-2 gap-4">
+        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <KpiCard
             label="Monthly Cash Flow"
             value={budget ? `$${budget.leftover.toLocaleString()}` : "—"}
