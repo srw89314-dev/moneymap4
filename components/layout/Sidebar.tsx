@@ -15,6 +15,7 @@ import {
   ScrollText,
   Calendar,
   GraduationCap,
+  Settings,
   X,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -62,6 +63,10 @@ const NAV_SECTIONS = [
       { label: "Calendar", href: "/calendar", icon: Calendar },
       { label: "Education", href: "/education", icon: GraduationCap },
     ],
+  },
+  {
+    label: "Account",
+    items: [{ label: "Settings", href: "/settings", icon: Settings }],
   },
 ];
 

@@ -19,23 +19,54 @@ export const authToken = {
 // the login token is automatically attached — and a 401 (bad/expired token)
 // clears the stored token and bounces to the login screen in one place
 // instead of needing that logic repeated at every call site.
-function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Render's free tier spins the backend down after 15 minutes of no traffic
+// and can take 50+ seconds to wake back up. A request that hits it while
+// asleep can fail outright (especially on mobile, where the browser may
+// abandon a slow fetch if the tab gets backgrounded) rather than just being
+// slow. Retrying a couple of times with a growing delay gives it a chance
+// to finish waking up instead of surfacing a dead-end error to the user.
+const WAKE_RETRY_DELAYS_MS = [4000, 10000];
+
+async function apiFetch(url: string, options: RequestInit = {}): Promise<Response> {
   const token = authToken.get();
-  return fetch(url, {
-    ...options,
-    headers: {
-      ...(options.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  }).then((res) => {
-    if (res.status === 401 && typeof window !== "undefined") {
-      authToken.clear();
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
+  const doFetch = () =>
+    fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+  let res: Response;
+  let attempt = 0;
+
+  while (true) {
+    try {
+      res = await doFetch();
+      break;
+    } catch (err) {
+      // fetch() only throws for a network-level failure (DNS, connection
+      // refused/dropped, CORS block) — never for a normal HTTP error status.
+      if (attempt >= WAKE_RETRY_DELAYS_MS.length) {
+        throw err;
       }
+      await sleep(WAKE_RETRY_DELAYS_MS[attempt]);
+      attempt += 1;
     }
-    return res;
-  });
+  }
+
+  if (res.status === 401 && typeof window !== "undefined") {
+    authToken.clear();
+    if (window.location.pathname !== "/login") {
+      window.location.href = "/login";
+    }
+  }
+  return res;
 }
 
 export interface Debt {
@@ -519,7 +550,7 @@ export const api = {
     ),
 
   getExpenseSummary: (month?: string): Promise<ExpenseSummary> =>
-    fetch(
+    apiFetch(
       `${API_BASE}/expenses/summary${month ? `?month=${month}` : ""}`
     ).then((r) => handle(r)),
 
@@ -546,7 +577,7 @@ export const api = {
     }),
 
   getCalendarSummary: (month?: string): Promise<CalendarSummary> =>
-    fetch(
+    apiFetch(
       `${API_BASE}/calendar/summary${month ? `?month=${month}` : ""}`
     ).then((r) => handle(r)),
 
@@ -578,7 +609,7 @@ export const api = {
     annualReturnRate: number = 7,
     years: number = 20
   ): Promise<InvestmentSummary> =>
-    fetch(
+    apiFetch(
       `${API_BASE}/investments/summary?annual_return_rate=${annualReturnRate}&years=${years}`
     ).then((r) => handle(r)),
 
@@ -622,4 +653,28 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(settings),
     }).then((r) => handle(r)),
+
+  // Downloads a full backup (every table, one CSV each, zipped) and saves
+  // it through the browser like any other file download. Not JSON, so this
+  // doesn't go through handle() — the response body is the zip itself.
+  downloadBackup: async (): Promise<void> => {
+    const res = await apiFetch(`${API_BASE}/export`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `Export failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="?([^"]+)"?/);
+    const filename = match ? match[1] : "moneymap-backup.zip";
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };

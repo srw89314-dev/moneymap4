@@ -22,6 +22,7 @@ from routers import (
     calendar,
     investments,
     retirement,
+    export,
     auth as auth_router,
 )
 
@@ -69,6 +70,7 @@ app.include_router(expenses.router)
 app.include_router(calendar.router)
 app.include_router(investments.router)
 app.include_router(retirement.router)
+app.include_router(export.router)
 
 
 @app.get("/api/health")

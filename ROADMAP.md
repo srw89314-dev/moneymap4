@@ -4,6 +4,33 @@ Check items off as you complete them. When starting a new Claude Code
 session, point it at this file (or `CLAUDE.md`, which it reads
 automatically) so it picks up right where things left off.
 
+## 📋 Post-Launch Priority List (agreed 2026-09-09)
+
+Sean asked for everything below to get built, in most-to-least-important
+order. This supersedes the looser ordering further down this file where the
+two disagree — treat this list as the actual work queue.
+
+1. [x] **Data export / backup** — done 2026-09-09, see below.
+2. [ ] Uptime monitoring (free ping service on `/api/health`)
+3. [ ] Edit capability for every module (only Debt Center has it)
+4. [ ] Global Quick Add (currently a decorative dead button)
+5. [ ] PWA install support (add-to-home-screen on phone)
+6. [ ] Next.js security patch bump (isolated version bump, own step)
+7. [ ] Smart Alerts (rule-based proactive nudges)
+8. [ ] Milestone celebrations + streaks (fun layer, rides on Smart Alerts)
+9. [ ] What-if / scenario engine
+10. [ ] Monthly recap / financial story narrative
+11. [ ] Credit Center
+12. [ ] Insurance Review
+13. [ ] Tax Center
+14. [ ] Estate Planning
+15. [ ] Document Vault
+16. [ ] Financial Education module
+17. [ ] Multi-user auth / shared goals (relevant if Ashley joins later)
+18. [ ] Ask-it-anything AI assistant
+19. [ ] Load/fuzz testing hardening
+20. [ ] Render paid tier decision (cost tradeoff, Sean's call)
+
 ## ✅ Built & Verified
 
 - [x] Dashboard (live data aggregation)
@@ -57,27 +84,53 @@ automatically) so it picks up right where things left off.
       are non-issues at MoneyMap's current scale (one Render instance, one
       password) — revisit only if that ever changes.
 
-## 🔧 Before Going Live (do this next — blocks deployment)
+- [x] **LIVE deployment (2026-09-08/09).** Frontend on Netlify
+      (https://moneymap4.netlify.app/), backend on Render, database on
+      Neon Postgres. Real secrets (`APP_PASSWORD`, `SECRET_KEY`,
+      `DATABASE_URL`, `FRONTEND_URL`) set directly on each platform's
+      dashboard, never through chat or committed to git. Two real Render
+      build failures hit and fixed along the way: missing env vars (fell
+      back to a nonexistent local SQLite path) and a Python-version
+      mismatch (Render's default 3.14 couldn't build `pydantic-core` from
+      source — fixed with `backend/.python-version` pinned to `3.11`).
+      Confirmed working end-to-end including on a real phone.
+- [x] **Post-launch bugfix + stress test (2026-09-09, overnight).** Sean
+      hit a "failed to fetch" error updating income on his phone and asked
+      for a stress test. Found and fixed a real bug in `lib/api.ts`:
+      `getExpenseSummary`, `getCalendarSummary`, and `getInvestmentSummary`
+      used raw `fetch()` instead of the app's `apiFetch()` wrapper, so they
+      never sent the auth token and would always 401 in production. Also
+      added retry-with-backoff (2 retries, 4s/10s) to `apiFetch()` itself
+      to ride out Render's free-tier cold start (50+ sec wake-up), the
+      likely cause of the reported error. Wrote `backend/stress_test.py` —
+      exercises every endpoint in every module against a real Postgres +
+      real server; 55/55 checks passed clean. Fixed `lib/api.ts` was sent
+      to `C:\PROJECTS\moneymap4\lib\api.ts` — **still needs a
+      commit/push and a Netlify redeploy to go live.**
+- [x] **Data export / backup (2026-09-09).** New `GET /api/export` endpoint
+      (`backend/routers/export.py`) streams every table as a zip of CSVs —
+      one file per module, read-only, never modifies anything. New
+      `/settings` page (`app/settings/page.tsx`, linked from a new
+      "Account" section in the sidebar) with a "Download Backup" button
+      wired through a new `api.downloadBackup()` in `lib/api.ts`. Verified
+      against a real server: correct headers, unauthenticated requests
+      correctly rejected with 401, and CSV escaping checked against a
+      description containing both a comma and embedded quotes. Full
+      `next build` (all 16 routes, including the new `/settings` route)
+      also verified clean. Same as the items above — **on Sean's laptop
+      now, needs commit/push + redeploy.**
 
-The user wants real "use it anywhere, phone and laptop" access soon. This
-is a single-user deployment (see note under "Login + multi-user auth"
-below) — it does NOT require the multi-user rebuild, just these:
+## 🔧 Housekeeping (low priority, not a blocker)
 
-- [ ] **Set real secrets on the hosting platform** (not in git, not the
-      placeholder values from `.env.example`): a real `APP_PASSWORD` the
-      user picks, and a real `SECRET_KEY`. A strong `SECRET_KEY` was
-      generated in the 2026-09-08 session — check with the user whether
-      they've already put it in their local `backend/.env`.
-- [ ] Then: deploy frontend to Netlify, backend to Render, database to
-      Neon Postgres (see stack notes below) — single-user, password-gate
-      auth as already built.
-- [ ] **Housekeeping, low priority, not a blocker:** `npm install` currently
-      warns that `next@14.2.5` has a known security vulnerability with a
-      patched version available (see
+- [ ] `npm install` currently warns that `next@14.2.5` has a known security
+      vulnerability with a patched version available (see
       https://nextjs.org/blog/security-update-2025-12-11). Worth a
       dedicated Next.js version bump at some point — do it as its own
       small, testable step (a major dependency bump is exactly the kind of
       change that deserves isolation, not bundling with feature work).
+- [ ] Decide whether to move Render to a paid tier to eliminate cold-starts
+      entirely, vs. relying on the retry mitigation above — a cost
+      tradeoff for Sean to decide, not something to pick unilaterally.
 
 ## 🧭 Vision: Digital Financial Assistant (after going live)
 
