@@ -4,8 +4,10 @@ Core debt-freedom math: snowball and avalanche payoff simulations.
 Snowball orders debts smallest-balance-first (psychological wins).
 Avalanche orders debts highest-interest-rate-first (mathematically optimal).
 
-Both simulations put every dollar of "extra payment" toward the top-priority
-debt each month, while paying at least the minimum on every other debt.
+Both simulations preserve the user's starting monthly debt-payment budget:
+the sum of all original minimum payments plus any chosen extra payment.
+When a debt is paid off, its freed minimum payment immediately rolls into
+the next priority debt instead of disappearing from the plan.
 """
 from datetime import date
 from dateutil.relativedelta import relativedelta
@@ -15,10 +17,20 @@ def _simulate(debts: list[dict], extra_payment: float, order_key: str, reverse: 
     """
     debts: list of {name, balance, interest_rate, minimum_payment}
     order_key: 'balance' for snowball, 'interest_rate' for avalanche
-    Returns (months, total_interest, timeline, payoff_order)
+
+    The monthly payment budget stays constant until all debts are gone.
+    This models the defining snowball/avalanche behavior: once one debt is
+    eliminated, its old minimum payment becomes attack money for the next
+    priority debt.
+
+    Returns (months, total_interest, timeline, payoff_order).
     """
     working = [dict(d) for d in debts]
     working.sort(key=lambda d: d[order_key], reverse=reverse)
+
+    monthly_budget = sum(
+        max(d["minimum_payment"], 0.0) for d in working
+    ) + max(extra_payment, 0.0)
 
     month = 0
     total_interest = 0.0
@@ -28,8 +40,8 @@ def _simulate(debts: list[dict], extra_payment: float, order_key: str, reverse: 
 
     while any(d["balance"] > 0.01 for d in working) and month < max_months:
         month += 1
-        available_extra = extra_payment
 
+        # Interest accrues before this month's payments.
         for d in working:
             if d["balance"] <= 0.01:
                 continue
@@ -38,29 +50,45 @@ def _simulate(debts: list[dict], extra_payment: float, order_key: str, reverse: 
             total_interest += interest
             d["balance"] += interest
 
-        # Pay minimums on everything first
-        for d in working:
-            if d["balance"] <= 0.01:
-                continue
-            payment = min(d["minimum_payment"], d["balance"])
-            d["balance"] -= payment
+        amount_spent = 0.0
 
-        # Dump all extra payment into the highest-priority remaining debt
+        # First satisfy each active debt's minimum payment. If a balance is
+        # smaller than its minimum, only the remaining balance is paid.
         for d in working:
             if d["balance"] <= 0.01:
                 continue
-            if available_extra <= 0:
-                break
-            payment = min(available_extra, d["balance"])
+            payment = min(max(d["minimum_payment"], 0.0), d["balance"])
             d["balance"] -= payment
-            available_extra -= payment
+            amount_spent += payment
+
+        # Everything left in the original monthly budget is attack money.
+        # This includes the explicit extra payment plus minimum payments
+        # freed by debts that are already gone (or paid off mid-month).
+        available_attack_payment = max(monthly_budget - amount_spent, 0.0)
+
+        # Apply attack money in strategy priority order. If the current target
+        # is paid off with money still left, immediately cascade the remainder
+        # to the next debt in the same month.
+        for d in working:
+            if d["balance"] <= 0.01:
+                continue
+            if available_attack_payment <= 0:
+                break
+            payment = min(available_attack_payment, d["balance"])
+            d["balance"] -= payment
+            available_attack_payment -= payment
 
         for d in working:
             if d["balance"] <= 0.01 and d["name"] not in payoff_order:
                 payoff_order.append(d["name"])
 
         timeline.append(
-            {"month": month, "total_balance": round(sum(max(d["balance"], 0) for d in working), 2)}
+            {
+                "month": month,
+                "total_balance": round(
+                    sum(max(d["balance"], 0) for d in working), 2
+                ),
+            }
         )
 
     return month, round(total_interest, 2), timeline, payoff_order
@@ -74,7 +102,9 @@ def build_payoff_plan(debts: list[dict], strategy: str, extra_payment: float = 0
         debts, extra_payment, order_key, reverse
     )
 
-    # Baseline: interest paid with $0 extra, for the "interest saved" comparison
+    # Baseline: same rollover strategy with no user-selected extra payment.
+    # This answers "what does my extra payment save me?" without pretending
+    # freed minimum payments disappear after a payoff.
     _, baseline_interest, _, _ = _simulate(debts, 0.0, order_key, reverse)
     interest_saved = round(baseline_interest - total_interest, 2)
 
