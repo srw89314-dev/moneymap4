@@ -79,3 +79,22 @@ def run_schema_migrations(engine: Engine) -> None:
                     "id": row["id"],
                 },
             )
+
+    # Expenses can optionally point at the recurring budget series that they
+    # paid. This is additive and leaves every existing expense untouched.
+    inspector = inspect(engine)
+    if "expenses" in inspector.get_table_names():
+        expense_columns = {
+            column["name"] for column in inspector.get_columns("expenses")
+        }
+        if "budget_series_id" not in expense_columns:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("ALTER TABLE expenses ADD COLUMN budget_series_id INTEGER")
+                )
+                connection.execute(
+                    text(
+                        "CREATE INDEX IF NOT EXISTS ix_expenses_budget_series_id "
+                        "ON expenses (budget_series_id)"
+                    )
+                )

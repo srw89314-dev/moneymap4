@@ -137,6 +137,9 @@ class Expense(Base):
     amount = Column(Float, nullable=False)
     category = Column(String, nullable=False, default="other")
     expense_date = Column(Date, nullable=False, default=date.today)
+    # When present, this actual transaction is the paid occurrence of a
+    # recurring budget series. Future occurrences remain planned, not spent.
+    budget_series_id = Column(Integer, nullable=True, index=True)
 
 
 class Asset(Base):

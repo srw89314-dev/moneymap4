@@ -8,9 +8,10 @@ interface TopBarProps {
   /** Called when the mobile hamburger button is tapped. The button itself
    * is hidden at md: and up, where the sidebar is always visible. */
   onMenuClick?: () => void;
+  onQuickAdd?: () => void;
 }
 
-export default function TopBar({ onMenuClick }: TopBarProps) {
+export default function TopBar({ onMenuClick, onQuickAdd }: TopBarProps) {
   const router = useRouter();
 
   const handleLogout = () => {
@@ -40,11 +41,15 @@ export default function TopBar({ onMenuClick }: TopBarProps) {
         <button className="w-10 h-10 rounded-full bg-mm-surface border border-mm-border flex items-center justify-center text-mm-muted hover:text-mm-text transition-colors">
           <Bell size={16} />
         </button>
-        <button className="hidden sm:flex items-center gap-1.5 bg-brass text-mm-bg font-medium text-sm px-4 py-2 rounded-lg hover:bg-brass-soft transition-colors">
+        <button
+          onClick={onQuickAdd}
+          className="hidden sm:flex items-center gap-1.5 bg-brass text-mm-bg font-medium text-sm px-4 py-2 rounded-lg hover:bg-brass-soft transition-colors"
+        >
           <Plus size={16} strokeWidth={2.5} />
           Quick Add
         </button>
         <button
+          onClick={onQuickAdd}
           className="sm:hidden w-10 h-10 rounded-full bg-brass text-mm-bg flex items-center justify-center hover:bg-brass-soft transition-colors"
           aria-label="Quick Add"
         >

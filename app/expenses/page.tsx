@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Receipt, TrendingUp, Layers } from "lucide-react";
-import { api, Expense, ExpenseCategory } from "@/lib/api";
+import { api, Expense, ExpenseInput } from "@/lib/api";
 import KpiCard from "@/components/dashboard/KpiCard";
 import MonthSelector from "@/components/expenses/MonthSelector";
 import AddExpenseModal from "@/components/expenses/AddExpenseModal";
@@ -42,17 +42,7 @@ export default function ExpensesPage() {
     queryClient.invalidateQueries({ queryKey: ["expenses", "summary"] });
 
   const addMutation = useMutation({
-    mutationFn: ({
-      description,
-      amount,
-      category,
-      date,
-    }: {
-      description: string;
-      amount: number;
-      category: ExpenseCategory;
-      date?: string;
-    }) => api.createExpense(description, amount, category, date),
+    mutationFn: (expense: ExpenseInput) => api.createExpense(expense),
     onSuccess: invalidate,
   });
 
@@ -62,8 +52,8 @@ export default function ExpensesPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, description, amount, category, date }: { id: number; description: string; amount: number; category: ExpenseCategory; date?: string }) =>
-      api.updateExpense(id, { description, amount, category, expense_date: date }),
+    mutationFn: ({ id, expense }: { id: number; expense: ExpenseInput }) =>
+      api.updateExpense(id, expense),
     onSuccess: invalidate,
   });
 
@@ -146,8 +136,8 @@ export default function ExpensesPage() {
       {showModal && (
         <AddExpenseModal
           onClose={() => setShowModal(false)}
-          onSave={async (description, amount, category, date) => {
-            await addMutation.mutateAsync({ description, amount, category, date });
+          onSave={async (expense) => {
+            await addMutation.mutateAsync(expense);
           }}
         />
       )}
@@ -156,8 +146,8 @@ export default function ExpensesPage() {
         <AddExpenseModal
           initialExpense={editingExpense}
           onClose={() => setEditingExpense(null)}
-          onSave={async (description, amount, category, date) => {
-            await updateMutation.mutateAsync({ id: editingExpense.id, description, amount, category, date });
+          onSave={async (expense) => {
+            await updateMutation.mutateAsync({ id: editingExpense.id, expense });
           }}
         />
       )}

@@ -13,7 +13,7 @@ two disagree — treat this list as the actual work queue.
 1. [x] **Data export / backup** — done 2026-09-09, see below.
 2. [ ] Uptime monitoring (free ping service on `/api/health`)
 3. [x] Edit capability for every user-entered record (completed 2026-10-23)
-4. [ ] Global Quick Add (currently a decorative dead button)
+4. [x] Global Quick Add for expenses (completed 2026-10-23; works from every page)
 5. [ ] PWA install support (add-to-home-screen on phone)
 6. [ ] Next.js security patch bump (isolated version bump, own step)
 7. [ ] Smart Alerts (rule-based proactive nudges)
@@ -167,6 +167,12 @@ It does **not** mean the bill has already been paid.
       recurring budget occurrences, and module settings can all be corrected
       after creation. History-sensitive recurring-budget edits retain the
       separate “this month” and “this and future months” scopes.
+- [x] **Expense Quick Add + recurring conversion (2026-10-23).** The global
+      Quick Add button now opens a working expense form on desktop and mobile.
+      New or existing expenses can be marked monthly recurring with fixed or
+      variable behavior and a due day. The current expense stays an actual,
+      paid transaction while future occurrences are planned through the
+      existing Budget and Calendar series, avoiding duplicate spending.
 - [x] Emergency Fund (milestone tracking, transaction log)
 - [x] Budget Center (zero-based budgeting, donut chart)
 - [x] Savings Goals (multi-goal, progress bars, target dates)
@@ -302,7 +308,7 @@ Build in this order:
 ## 🔜 Other feature modules (ongoing, flexible order — can interleave with
    the vision phases above)
 
-- [ ] Global Quick Add (currently a decorative dead button)
+- [x] Global Quick Add for expenses
 - [x] Edit capability for user-entered records across modules
 - [ ] Credit Center
 - [ ] Insurance Review
