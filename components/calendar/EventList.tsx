@@ -36,7 +36,7 @@ export default function EventList({ events, onDelete }: EventListProps) {
         const isPast = e.due_date < today;
         return (
           <div
-            key={`${e.id}-${e.due_date}`}
+            key={`${e.source}-${e.id}-${e.due_date}`}
             className={`flex items-center justify-between py-3 group ${isPast ? "opacity-50" : ""}`}
           >
             <div className="flex items-center gap-3">
@@ -53,6 +53,7 @@ export default function EventList({ events, onDelete }: EventListProps) {
                     day: "numeric",
                   })}
                   {e.recurrence !== "none" && ` · ${e.recurrence}`}
+                  {e.source === "budget" && ` · ${e.is_paid ? "paid" : "planned"}`}
                 </p>
               </div>
             </div>
@@ -62,12 +63,14 @@ export default function EventList({ events, onDelete }: EventListProps) {
                   ${e.amount.toLocaleString()}
                 </span>
               )}
-              <button
-                onClick={() => onDelete(e.id)}
-                className="opacity-0 group-hover:opacity-100 text-mm-faint hover:text-negative transition-all"
-              >
-                <Trash2 size={14} />
-              </button>
+              {e.source === "calendar" && (
+                <button
+                  onClick={() => onDelete(e.id)}
+                  className="opacity-0 group-hover:opacity-100 text-mm-faint hover:text-negative transition-all"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
             </div>
           </div>
         );

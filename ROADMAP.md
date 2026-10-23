@@ -32,11 +32,12 @@ two disagree — treat this list as the actual work queue.
 20. [ ] Render paid tier decision (cost tradeoff, Sean's call)
 
 
-## 🧾 Planned development specification: recurring budget items
+## 🧾 Recurring budget items
 
-**Status:** Documentation/design only. Implementation should be delivered as
-its own small, testable application change; this roadmap update does not
-change or deploy the application.
+**Status:** Core recurring-budget behavior implemented. Statement-file upload
+and automatic transaction matching remain a separate future feature; the data
+model keeps planned occurrences and actual payments separate so that work can
+be added without redesigning recurring budgets.
 
 ### User experience
 
@@ -139,17 +140,20 @@ It does **not** mean the bill has already been paid.
 
 ### Definition of done for the later implementation PR
 
-- [ ] The Netflix example generates exactly one planned $17.99 occurrence,
+- [x] The Netflix example generates exactly one planned $17.99 occurrence,
       due on the 15th, in each eligible month.
-- [ ] Fixed and variable items behave as described above.
-- [ ] Month-only and future-series edits preserve the correct history.
-- [ ] Budget and calendar show one linked occurrence, not two copies.
-- [ ] Planned and paid values remain distinct.
+- [x] Fixed and variable items behave as described above.
+- [x] Month-only and future-series edits preserve the correct history.
+- [x] Budget and calendar show one linked occurrence, not two copies.
+- [x] Planned and paid values remain distinct.
 - [ ] A simulated statement re-import does not duplicate a transaction,
       occurrence, calendar event, or expense total.
-- [ ] Backend tests cover month boundaries, due days 29–31, edit scopes,
-      idempotent generation, calendar synchronization, and import matching.
-- [ ] Frontend tests cover the recurrence form, plain-language labels,
+- [x] Backend tests cover month boundaries, due days 29–31, edit scopes,
+      idempotent generation, and calendar synchronization.
+- [ ] Add import-matching and statement re-import tests when statement upload
+      is implemented.
+- [ ] Frontend automated interaction tests cover the recurrence form,
+      plain-language labels,
       edit-scope confirmation, and planned/paid display.
 
 

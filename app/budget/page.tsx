@@ -3,11 +3,17 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Wallet, Home, ShoppingBag, Repeat, PiggyBank, Gauge } from "lucide-react";
-import { api, BudgetCategoryType } from "@/lib/api";
+import { api, BudgetCategoryType, BudgetItemInput, BudgetItemUpdate } from "@/lib/api";
 import KpiCard from "@/components/dashboard/KpiCard";
 import IncomeModal from "@/components/budget/IncomeModal";
 import CategorySection from "@/components/budget/CategorySection";
 import AllocationDonut from "@/components/budget/AllocationDonut";
+import MonthSelector from "@/components/expenses/MonthSelector";
+
+function currentMonth(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
 
 const CATEGORY_ICONS: Record<BudgetCategoryType, typeof Home> = {
   fixed: Home,
@@ -19,10 +25,11 @@ const CATEGORY_ICONS: Record<BudgetCategoryType, typeof Home> = {
 export default function BudgetPage() {
   const queryClient = useQueryClient();
   const [showIncomeModal, setShowIncomeModal] = useState(false);
+  const [month, setMonth] = useState(currentMonth());
 
   const { data: summary, error } = useQuery({
-    queryKey: ["budget", "summary"],
-    queryFn: api.getBudgetSummary,
+    queryKey: ["budget", "summary", month],
+    queryFn: () => api.getBudgetSummary(month),
   });
 
   useEffect(() => {
@@ -39,19 +46,32 @@ export default function BudgetPage() {
 
   const addItemMutation = useMutation({
     mutationFn: ({
-      categoryType,
-      name,
-      amount,
+      item,
     }: {
-      categoryType: BudgetCategoryType;
-      name: string;
-      amount: number;
-    }) => api.addBudgetItem(name, categoryType, amount),
+      item: BudgetItemInput;
+    }) => api.addBudgetItem(item),
     onSuccess: invalidate,
   });
 
+  const updateItemMutation = useMutation({
+    mutationFn: ({
+      id,
+      updates,
+      scope,
+    }: {
+      id: number;
+      updates: BudgetItemUpdate;
+      scope: "this_month" | "future";
+    }) => api.updateBudgetItem(id, updates, scope),
+    onSuccess: () => {
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ["calendar", "summary"] });
+    },
+  });
+
   const deleteItemMutation = useMutation({
-    mutationFn: (id: number) => api.deleteBudgetItem(id),
+    mutationFn: ({ id, scope }: { id: number; scope: "this_month" | "future" }) =>
+      api.deleteBudgetItem(id, scope),
     onSuccess: invalidate,
   });
 
@@ -66,15 +86,18 @@ export default function BudgetPage() {
             Give every dollar a job.
           </p>
         </div>
-        <button
-          onClick={() => setShowIncomeModal(true)}
-          className="flex items-center gap-1.5 bg-mm-surface border border-mm-border text-sm text-mm-text px-3 py-2 rounded-lg hover:border-brass/40 transition-colors"
-        >
-          <Wallet size={15} />
-          {summary && summary.monthly_income > 0
-            ? `$${summary.monthly_income.toLocaleString()}/mo`
-            : "Set Income"}
-        </button>
+        <div className="flex items-center gap-2">
+          <MonthSelector month={month} onChange={setMonth} />
+          <button
+            onClick={() => setShowIncomeModal(true)}
+            className="flex items-center gap-1.5 bg-mm-surface border border-mm-border text-sm text-mm-text px-3 py-2 rounded-lg hover:border-brass/40 transition-colors"
+          >
+            <Wallet size={15} />
+            {summary && summary.monthly_income > 0
+              ? `$${summary.monthly_income.toLocaleString()}/mo`
+              : "Set Income"}
+          </button>
+        </div>
       </div>
 
       {error instanceof Error && (
@@ -134,14 +157,16 @@ export default function BudgetPage() {
                   icon={CATEGORY_ICONS[cat.category_type]}
                   items={cat.items}
                   total={cat.total}
-                  onAdd={async (name, amount) => {
+                  budgetMonth={month}
+                  onAdd={async (item) => {
                     await addItemMutation.mutateAsync({
-                      categoryType: cat.category_type,
-                      name,
-                      amount,
+                      item,
                     });
                   }}
-                  onDelete={(id) => deleteItemMutation.mutate(id)}
+                  onUpdate={async (id, updates, scope) => {
+                    await updateItemMutation.mutateAsync({ id, updates, scope });
+                  }}
+                  onDelete={(id, scope) => deleteItemMutation.mutate({ id, scope })}
                 />
               ))}
             </div>

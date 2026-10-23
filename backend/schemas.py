@@ -112,6 +112,9 @@ class CalendarEventOut(BaseModel):
     amount: Optional[float]
     due_date: date  # the specific occurrence date within the requested month
     recurrence: str
+    source: Literal["calendar", "budget"] = "calendar"
+    budget_item_id: Optional[int] = None
+    is_paid: bool = False
 
     class Config:
         from_attributes = True
@@ -292,13 +295,37 @@ class BudgetLineItemCreate(BaseModel):
     name: str
     category_type: Literal["fixed", "variable", "subscription", "savings"]
     planned_amount: float = Field(ge=0)
+    recurring: bool = False
+    recurrence_type: Literal["fixed", "variable"] = "fixed"
+    frequency: Literal["monthly"] = "monthly"
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
+    budget_month: Optional[str] = None
 
 
-class BudgetLineItemOut(BudgetLineItemCreate):
+class BudgetLineItemUpdate(BaseModel):
+    name: Optional[str] = None
+    planned_amount: Optional[float] = Field(default=None, ge=0)
+    recurrence_type: Optional[Literal["fixed", "variable"]] = None
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
+    is_paid: Optional[bool] = None
+    actual_amount: Optional[float] = Field(default=None, ge=0)
+    paid_date: Optional[date] = None
+
+
+class BudgetLineItemOut(BaseModel):
     id: int
-
-    class Config:
-        from_attributes = True
+    name: str
+    category_type: str
+    planned_amount: float
+    recurring: bool
+    recurrence_type: Optional[str]
+    frequency: Optional[str]
+    due_day: Optional[int]
+    budget_month: str
+    due_date: Optional[date]
+    is_paid: bool
+    actual_amount: Optional[float]
+    paid_date: Optional[date]
 
 
 class CategoryTotal(BaseModel):
@@ -308,6 +335,7 @@ class CategoryTotal(BaseModel):
 
 
 class BudgetSummary(BaseModel):
+    month: str
     monthly_income: float
     total_allocated: float
     leftover: float

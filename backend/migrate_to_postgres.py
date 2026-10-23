@@ -34,6 +34,7 @@ TABLES = [
     "emergency_fund_settings",
     "emergency_fund_transactions",
     "budget_settings",
+    "budget_recurring_series",
     "budget_line_items",
     "savings_goals",
     "savings_goal_transactions",
