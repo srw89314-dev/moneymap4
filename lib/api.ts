@@ -144,6 +144,36 @@ export interface BudgetLineItem {
   name: string;
   category_type: BudgetCategoryType;
   planned_amount: number;
+  recurring: boolean;
+  recurrence_type: "fixed" | "variable" | null;
+  frequency: "monthly" | null;
+  due_day: number | null;
+  budget_month: string;
+  due_date: string | null;
+  is_paid: boolean;
+  actual_amount: number | null;
+  paid_date: string | null;
+}
+
+export interface BudgetItemInput {
+  name: string;
+  category_type: BudgetCategoryType;
+  planned_amount: number;
+  recurring: boolean;
+  recurrence_type: "fixed" | "variable";
+  frequency: "monthly";
+  due_day?: number;
+  budget_month: string;
+}
+
+export interface BudgetItemUpdate {
+  name?: string;
+  planned_amount?: number;
+  recurrence_type?: "fixed" | "variable";
+  due_day?: number;
+  is_paid?: boolean;
+  actual_amount?: number;
+  paid_date?: string;
 }
 
 export interface BudgetCategoryTotal {
@@ -153,6 +183,7 @@ export interface BudgetCategoryTotal {
 }
 
 export interface BudgetSummary {
+  month: string;
   monthly_income: number;
   total_allocated: number;
   leftover: number;
@@ -285,6 +316,9 @@ export interface CalendarEvent {
   amount: number | null;
   due_date: string;
   recurrence: CalendarRecurrence;
+  source: "calendar" | "budget";
+  budget_item_id: number | null;
+  is_paid: boolean;
 }
 
 export interface CalendarSummary {
@@ -424,8 +458,8 @@ export const api = {
       if (!r.ok) throw new Error("Failed to delete transaction");
     }),
 
-  getBudgetSummary: (): Promise<BudgetSummary> =>
-    apiFetch(`${API_BASE}/budget/summary`).then((r) => handle(r)),
+  getBudgetSummary: (month?: string): Promise<BudgetSummary> =>
+    apiFetch(`${API_BASE}/budget/summary${month ? `?month=${month}` : ""}`).then((r) => handle(r)),
 
   updateBudgetSettings: (monthlyIncome: number): Promise<void> =>
     apiFetch(`${API_BASE}/budget/settings`, {
@@ -434,23 +468,29 @@ export const api = {
       body: JSON.stringify({ monthly_income: monthlyIncome }),
     }).then((r) => handle(r)),
 
-  addBudgetItem: (
-    name: string,
-    categoryType: BudgetCategoryType,
-    plannedAmount: number
-  ): Promise<BudgetLineItem> =>
+  addBudgetItem: (item: BudgetItemInput): Promise<BudgetLineItem> =>
     apiFetch(`${API_BASE}/budget/items`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name,
-        category_type: categoryType,
-        planned_amount: plannedAmount,
-      }),
+      body: JSON.stringify(item),
     }).then((r) => handle(r)),
 
-  deleteBudgetItem: (id: number): Promise<void> =>
-    apiFetch(`${API_BASE}/budget/items/${id}`, { method: "DELETE" }).then((r) => {
+  updateBudgetItem: (
+    id: number,
+    updates: BudgetItemUpdate,
+    scope: "this_month" | "future" = "this_month"
+  ): Promise<BudgetLineItem> =>
+    apiFetch(`${API_BASE}/budget/items/${id}?scope=${scope}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }).then((r) => handle(r)),
+
+  deleteBudgetItem: (
+    id: number,
+    scope: "this_month" | "future" = "this_month"
+  ): Promise<void> =>
+    apiFetch(`${API_BASE}/budget/items/${id}?scope=${scope}`, { method: "DELETE" }).then((r) => {
       if (!r.ok) throw new Error("Failed to delete item");
     }),
 

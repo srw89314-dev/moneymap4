@@ -27,6 +27,7 @@ _EXPORT_MODELS = [
     ("emergency_fund_transactions", models.EmergencyFundTransaction),
     ("budget_settings", models.BudgetSettings),
     ("budget_line_items", models.BudgetLineItem),
+    ("budget_recurring_series", models.BudgetRecurringSeries),
     ("savings_goals", models.SavingsGoal),
     ("savings_goal_transactions", models.SavingsGoalTransaction),
     ("income_sources", models.IncomeSource),

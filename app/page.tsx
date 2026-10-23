@@ -82,7 +82,7 @@ export default function DashboardPage() {
 
   const { data: budget, isLoading: budgetLoading } = useQuery({
     queryKey: ["budget", "summary"],
-    queryFn: api.getBudgetSummary,
+    queryFn: () => api.getBudgetSummary(),
   });
 
   const { data: netWorth } = useQuery({

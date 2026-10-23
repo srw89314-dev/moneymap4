@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from database import Base, engine
 import models
+from migrations import run_schema_migrations
 from auth import verify_token
 from routers import (
     debts,
@@ -27,6 +28,7 @@ from routers import (
 )
 
 Base.metadata.create_all(bind=engine)
+run_schema_migrations(engine)
 
 app = FastAPI(title="MoneyMap API", version="0.1.0")
 

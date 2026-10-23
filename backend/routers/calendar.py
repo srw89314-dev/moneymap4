@@ -6,6 +6,7 @@ import calendar
 from database import get_db
 import models
 import schemas
+from routers.budget import ensure_occurrences
 
 router = APIRouter(prefix="/api/calendar", tags=["calendar"])
 
@@ -49,6 +50,8 @@ def get_summary(
         year, mon = today.year, today.month
 
     all_events = db.query(models.CalendarEvent).all()
+    selected_month = f"{year:04d}-{mon:02d}"
+    ensure_occurrences(db, selected_month)
 
     occurrences: list[schemas.CalendarEventOut] = []
     for e in all_events:
@@ -62,8 +65,32 @@ def get_summary(
                     amount=e.amount,
                     due_date=occ_date,
                     recurrence=e.recurrence,
+                    source="calendar",
+                    is_paid=False,
                 )
             )
+
+    budget_items = (
+        db.query(models.BudgetLineItem)
+        .filter(models.BudgetLineItem.budget_month == selected_month)
+        .filter(models.BudgetLineItem.due_date.is_not(None))
+        .filter(models.BudgetLineItem.is_skipped.is_(False))
+        .all()
+    )
+    for item in budget_items:
+        occurrences.append(
+            schemas.CalendarEventOut(
+                id=item.id,
+                name=item.name,
+                event_type="subscription" if item.category_type == "subscription" else "bill",
+                amount=item.actual_amount if item.is_paid and item.actual_amount is not None else item.planned_amount,
+                due_date=item.due_date,
+                recurrence="monthly" if item.series_id else "none",
+                source="budget",
+                budget_item_id=item.id,
+                is_paid=item.is_paid,
+            )
+        )
 
     occurrences.sort(key=lambda o: o.due_date)
 

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Date, Boolean
+from sqlalchemy import Column, Integer, String, Float, Date, Boolean, UniqueConstraint
 from datetime import date
 from database import Base
 
@@ -31,11 +31,36 @@ class BudgetSettings(Base):
 
 class BudgetLineItem(Base):
     __tablename__ = "budget_line_items"
+    __table_args__ = (
+        UniqueConstraint("series_id", "budget_month", name="uq_budget_series_month"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
     category_type = Column(String, nullable=False)  # fixed, variable, subscription, savings
     planned_amount = Column(Float, nullable=False)
+    series_id = Column(Integer, nullable=True, index=True)
+    budget_month = Column(String, nullable=True, index=True)  # YYYY-MM
+    due_date = Column(Date, nullable=True)
+    recurrence_type = Column(String, nullable=True)  # fixed, variable
+    is_paid = Column(Boolean, nullable=False, default=False)
+    actual_amount = Column(Float, nullable=True)
+    paid_date = Column(Date, nullable=True)
+    is_skipped = Column(Boolean, nullable=False, default=False)
+
+
+class BudgetRecurringSeries(Base):
+    __tablename__ = "budget_recurring_series"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    category_type = Column(String, nullable=False)
+    planned_amount = Column(Float, nullable=False)
+    recurrence_type = Column(String, nullable=False, default="fixed")
+    frequency = Column(String, nullable=False, default="monthly")
+    due_day = Column(Integer, nullable=True)
+    start_month = Column(String, nullable=False)  # YYYY-MM
+    end_month = Column(String, nullable=True)  # YYYY-MM, inclusive
 
 
 class SavingsGoal(Base):
