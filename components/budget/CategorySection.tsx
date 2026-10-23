@@ -56,6 +56,7 @@ export default function CategorySection({
   const [editName, setEditName] = useState("");
   const [editAmount, setEditAmount] = useState("");
   const [editDueDay, setEditDueDay] = useState("");
+  const [editRecurrenceType, setEditRecurrenceType] = useState<"fixed" | "variable">("fixed");
   const [editScope, setEditScope] = useState<"this_month" | "future">("this_month");
   const meta = CATEGORY_META[categoryType];
 
@@ -85,6 +86,7 @@ export default function CategorySection({
     setEditName(item.name);
     setEditAmount(String(item.planned_amount));
     setEditDueDay(item.due_day ? String(item.due_day) : "");
+    setEditRecurrenceType(item.recurrence_type || "fixed");
     setEditScope("this_month");
   };
 
@@ -96,11 +98,35 @@ export default function CategorySection({
       {
         name: editName.trim(),
         planned_amount: parsedAmount,
+        ...(item.recurring ? { recurrence_type: editRecurrenceType } : {}),
         ...(editDueDay ? { due_day: Number(editDueDay) } : {}),
       },
       item.recurring ? editScope : "this_month"
     );
     setEditingId(null);
+  };
+
+  const togglePaid = async (item: BudgetLineItem) => {
+    if (item.is_paid) {
+      await onUpdate(item.id, { is_paid: false }, "this_month");
+      return;
+    }
+    const response = window.prompt(
+      `How much did you actually pay for ${item.name}?`,
+      String(item.planned_amount)
+    );
+    if (response === null) return;
+    const actualAmount = Number(response);
+    if (!Number.isFinite(actualAmount) || actualAmount < 0) return;
+    await onUpdate(
+      item.id,
+      {
+        is_paid: true,
+        actual_amount: actualAmount,
+        paid_date: new Date().toISOString().slice(0, 10),
+      },
+      "this_month"
+    );
   };
 
   const removeItem = (item: BudgetLineItem) => {
@@ -138,15 +164,21 @@ export default function CategorySection({
                 <div className="flex gap-2">
                   <input value={editName} onChange={(e) => setEditName(e.target.value)} className="min-w-0 flex-1 bg-mm-bg border border-mm-border rounded-lg px-2 py-1 text-sm text-mm-text" />
                   <input value={editAmount} onChange={(e) => setEditAmount(e.target.value)} inputMode="decimal" className="w-20 bg-mm-bg border border-mm-border rounded-lg px-2 py-1 text-sm font-mono text-mm-text" />
-                  {item.due_day !== null && (
+                  {item.recurring && (
                     <input value={editDueDay} onChange={(e) => setEditDueDay(e.target.value)} min={1} max={31} type="number" title="Due day" className="w-16 bg-mm-bg border border-mm-border rounded-lg px-2 py-1 text-sm text-mm-text" />
                   )}
                 </div>
                 {item.recurring && (
-                  <select value={editScope} onChange={(e) => setEditScope(e.target.value as "this_month" | "future")} className="w-full bg-mm-bg border border-mm-border rounded-lg px-2 py-1.5 text-xs text-mm-text">
-                    <option value="this_month">Change this month only</option>
-                    <option value="future">Change this and future months</option>
-                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select value={editRecurrenceType} onChange={(e) => setEditRecurrenceType(e.target.value as "fixed" | "variable")} className="bg-mm-bg border border-mm-border rounded-lg px-2 py-1.5 text-xs text-mm-text">
+                      <option value="fixed">Fixed amount</option>
+                      <option value="variable">Variable estimate</option>
+                    </select>
+                    <select value={editScope} onChange={(e) => setEditScope(e.target.value as "this_month" | "future")} className="bg-mm-bg border border-mm-border rounded-lg px-2 py-1.5 text-xs text-mm-text">
+                      <option value="this_month">Change this month only</option>
+                      <option value="future">Change this and future months</option>
+                    </select>
+                  </div>
                 )}
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setEditingId(null)} className="text-xs text-mm-muted">Cancel</button>
@@ -169,7 +201,10 @@ export default function CategorySection({
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="font-mono text-sm text-mm-text">${item.planned_amount.toLocaleString()}</span>
-                  <button onClick={() => onUpdate(item.id, { is_paid: !item.is_paid, ...(item.is_paid ? {} : { actual_amount: item.planned_amount, paid_date: new Date().toISOString().slice(0, 10) }) }, "this_month")} title={item.is_paid ? "Mark planned" : "Mark paid"} className={item.is_paid ? "text-positive" : "text-mm-faint hover:text-positive"}><Check size={13} /></button>
+                  {item.is_paid && item.actual_amount !== null && item.actual_amount !== item.planned_amount && (
+                    <span className="font-mono text-[11px] text-positive">${item.actual_amount.toLocaleString()} paid</span>
+                  )}
+                  <button onClick={() => togglePaid(item)} title={item.is_paid ? "Mark planned" : "Mark paid"} className={item.is_paid ? "text-positive" : "text-mm-faint hover:text-positive"}><Check size={13} /></button>
                   <button onClick={() => beginEdit(item)} title="Edit" className="text-mm-faint hover:text-brass-soft"><Pencil size={13} /></button>
                   <button onClick={() => removeItem(item)} title="Remove" className="text-mm-faint hover:text-negative"><Trash2 size={13} /></button>
                 </div>

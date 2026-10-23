@@ -106,7 +106,7 @@ def _serialize_item(
         "recurring": series is not None,
         "recurrence_type": item.recurrence_type,
         "frequency": series.frequency if series else None,
-        "due_day": series.due_day if series else (item.due_date.day if item.due_date else None),
+        "due_day": item.due_date.day if item.due_date else None,
         "budget_month": item.budget_month,
         "due_date": item.due_date,
         "is_paid": item.is_paid,
