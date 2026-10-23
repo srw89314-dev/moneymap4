@@ -31,6 +31,128 @@ two disagree — treat this list as the actual work queue.
 19. [ ] Load/fuzz testing hardening
 20. [ ] Render paid tier decision (cost tradeoff, Sean's call)
 
+
+## 🧾 Planned development specification: recurring budget items
+
+**Status:** Documentation/design only. Implementation should be delivered as
+its own small, testable application change; this roadmap update does not
+change or deploy the application.
+
+### User experience
+
+When adding or editing a budget item, include these recurrence fields:
+
+- **Recurring:** on/off
+- **Recurrence type:** `fixed` or `variable`
+- **Frequency:** start with `monthly`; leave room for additional frequencies
+  later without changing the meaning of existing records
+- **Due day:** day of month, 1–31
+- **Edit scope for an existing occurrence:** `this month only` or
+  `this and future months`
+
+Concrete acceptance example:
+
+```text
+expense name: Netflix
+amount: $17.99
+recurring: true
+recurrence type: fixed
+frequency: monthly
+due day: 15
+```
+
+Creating that item means “plan $17.99 for Netflix on the 15th of every month.”
+It does **not** mean the bill has already been paid.
+
+### Fixed versus variable recurrence
+
+- A **fixed** item repeats the same planned amount until the user changes the
+  series. Netflix at $17.99 is the reference example.
+- A **variable** item repeats as an estimate, because the real amount may
+  change (for example, electricity). The next month starts with the template's
+  expected amount, and changing one month's estimate must not silently rewrite
+  the template or other months.
+- Both types share the same recurrence schedule. The type controls how MoneyMap
+  explains and treats the amount, not whether an occurrence is generated.
+
+### Future-month budget generation
+
+- Store one recurring-series/template record and create a separate occurrence
+  for each budget month. Every occurrence must retain its series ID and budget
+  month so it can be traced back to the template.
+- Generate occurrences lazily when a month is opened or its budget is created,
+  with an optional short look-ahead for calendar display. Generation must be
+  idempotent: reopening or regenerating a month cannot create a second copy.
+- Enforce one occurrence per recurring series per budget month. If a due day
+  does not exist in a month (for example, day 31 in February), use that month's
+  last calendar day.
+- A newly created series begins with the selected start month; it must not
+  rewrite closed or earlier months.
+
+### Editing and ending a series
+
+- **This month only:** update only the selected monthly occurrence and record
+  that it is an override. Future months continue from the unchanged template.
+- **This and future months:** update the recurring template from the selected
+  month forward, regenerate only not-yet-paid future occurrences, and preserve
+  earlier months as history.
+- Ending/deleting a recurrence should offer the same scope. Never delete prior
+  paid history as a side effect of stopping future plans.
+
+### Financial Calendar integration, without duplicates
+
+- The budget recurrence is the source of truth for its calendar due dates.
+  Calendar entries should reference the recurring series and occurrence rather
+  than creating an unrelated second recurring bill.
+- Calendar synchronization must use a stable series/occurrence identifier and
+  upsert behavior. Opening a month, editing a series, retrying a request, or
+  importing a statement must not produce duplicate calendar events.
+- If the calendar already contains an equivalent standalone recurring bill,
+  MoneyMap should ask the user to link or keep it separate; it must not silently
+  merge records based only on a matching name and amount.
+
+### Planned versus paid
+
+- A generated budget occurrence is **planned** money. It affects the month's
+  budget and forecast but is not proof that cash moved.
+- **Paid** is separate occurrence-level state, supported by either an explicit
+  manual action or a linked imported transaction. Paying one month never marks
+  the whole recurring series paid.
+- Reports should keep planned amount, actual paid amount, paid date, and linked
+  transaction distinct so estimates and real spending are not mixed together.
+
+### Compatibility with upcoming statement imports
+
+- A statement import creates actual transaction records; it must not create new
+  recurring templates automatically or overwrite a user's recurrence rules.
+- The importer may suggest a match between a transaction and an unpaid planned
+  occurrence using merchant/name, amount tolerance, and a date window. The user
+  can confirm or reject ambiguous matches, especially for variable bills.
+- A confirmed match links the transaction to the occurrence, records the actual
+  amount/date, and marks only that occurrence paid. Keep the original imported
+  transaction and its source metadata intact for auditability.
+- Re-importing the same statement or transaction must be idempotent. Use an
+  import fingerprint/source ID plus the occurrence link so one real charge
+  cannot be counted twice.
+- Manual entries and imports must use the same matching/linking rules, allowing
+  statement upload to be added later without redesigning recurring budgets.
+
+### Definition of done for the later implementation PR
+
+- [ ] The Netflix example generates exactly one planned $17.99 occurrence,
+      due on the 15th, in each eligible month.
+- [ ] Fixed and variable items behave as described above.
+- [ ] Month-only and future-series edits preserve the correct history.
+- [ ] Budget and calendar show one linked occurrence, not two copies.
+- [ ] Planned and paid values remain distinct.
+- [ ] A simulated statement re-import does not duplicate a transaction,
+      occurrence, calendar event, or expense total.
+- [ ] Backend tests cover month boundaries, due days 29–31, edit scopes,
+      idempotent generation, calendar synchronization, and import matching.
+- [ ] Frontend tests cover the recurrence form, plain-language labels,
+      edit-scope confirmation, and planned/paid display.
+
+
 ## ✅ Built & Verified
 
 - [x] Dashboard (live data aggregation)
