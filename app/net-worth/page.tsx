@@ -55,6 +55,12 @@ export default function NetWorthPage() {
     onSuccess: invalidate,
   });
 
+  const updateAssetMutation = useMutation({
+    mutationFn: ({ id, name, value }: { id: number; name: string; value: number }) =>
+      api.updateAsset(id, { name, value }),
+    onSuccess: invalidate,
+  });
+
   const snapshotMutation = useMutation({
     mutationFn: api.logNetWorthSnapshot,
     onSuccess: () => {
@@ -147,6 +153,7 @@ export default function NetWorthPage() {
                   await addAssetMutation.mutateAsync({ category, name, value });
                 }}
                 onDelete={(id) => deleteAssetMutation.mutate(id)}
+                onUpdate={async (id, name, value) => { await updateAssetMutation.mutateAsync({ id, name, value }); }}
               />
             ))}
 

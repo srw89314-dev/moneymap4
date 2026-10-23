@@ -47,6 +47,12 @@ export default function EmergencyFundPage() {
     onSuccess: invalidate,
   });
 
+  const updateTxnMutation = useMutation({
+    mutationFn: ({ id, updates }: { id: number; updates: Parameters<typeof api.updateEmergencyFundTransaction>[1] }) =>
+      api.updateEmergencyFundTransaction(id, updates),
+    onSuccess: invalidate,
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -135,6 +141,7 @@ export default function EmergencyFundPage() {
               <p className="text-xs text-mm-muted mb-1">History</p>
               <TransactionList
                 transactions={summary.transactions}
+                onUpdate={async (id, updates) => { await updateTxnMutation.mutateAsync({ id, updates }); }}
                 onDelete={(id) => deleteTxnMutation.mutate(id)}
               />
             </div>

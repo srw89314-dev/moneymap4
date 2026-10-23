@@ -68,6 +68,20 @@ def create_expense(payload: schemas.ExpenseCreate, db: Session = Depends(get_db)
     return expense
 
 
+@router.put("/{expense_id}", response_model=schemas.ExpenseOut)
+def update_expense(
+    expense_id: int, payload: schemas.ExpenseUpdate, db: Session = Depends(get_db)
+):
+    expense = db.query(models.Expense).filter(models.Expense.id == expense_id).first()
+    if not expense:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(expense, field, value)
+    db.commit()
+    db.refresh(expense)
+    return expense
+
+
 @router.delete("/{expense_id}", status_code=204)
 def delete_expense(expense_id: int, db: Session = Depends(get_db)):
     expense = db.query(models.Expense).filter(models.Expense.id == expense_id).first()

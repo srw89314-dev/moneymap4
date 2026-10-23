@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Investment } from "@/lib/api";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -19,9 +19,10 @@ const RISK_LABELS: Record<string, string> = {
 interface HoldingsListProps {
   holdings: Investment[];
   onDelete: (id: number) => void;
+  onEdit: (investment: Investment) => void;
 }
 
-export default function HoldingsList({ holdings, onDelete }: HoldingsListProps) {
+export default function HoldingsList({ holdings, onDelete, onEdit }: HoldingsListProps) {
   if (holdings.length === 0) {
     return (
       <p className="text-sm text-mm-muted text-center py-8">
@@ -56,6 +57,13 @@ export default function HoldingsList({ holdings, onDelete }: HoldingsListProps) 
                 </p>
               )}
             </div>
+            <button
+              onClick={() => onEdit(h)}
+              className="text-mm-faint hover:text-brass-soft transition-all"
+              title="Edit investment"
+            >
+              <Pencil size={14} />
+            </button>
             <button
               onClick={() => onDelete(h.id)}
               className="opacity-0 group-hover:opacity-100 text-mm-faint hover:text-negative transition-all"

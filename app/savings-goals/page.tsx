@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { api, SavingsGoalCategory } from "@/lib/api";
+import { api, SavingsGoal, SavingsGoalCategory, SavingsGoalTransaction } from "@/lib/api";
 import GoalCard from "@/components/savings-goals/GoalCard";
 import AddGoalModal from "@/components/savings-goals/AddGoalModal";
 
 export default function SavingsGoalsPage() {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
 
   const { data: goals = [], error } = useQuery({
     queryKey: ["savings-goals"],
@@ -39,9 +40,25 @@ export default function SavingsGoalsPage() {
     onSuccess: invalidate,
   });
 
+  const updateMutation = useMutation({
+    mutationFn: ({ id, name, category, targetAmount, targetDate }: { id: number; name: string; category: SavingsGoalCategory; targetAmount: number; targetDate?: string }) =>
+      api.updateSavingsGoal(id, { name, category, target_amount: targetAmount, target_date: targetDate || null }),
+    onSuccess: invalidate,
+  });
+
   const contributeMutation = useMutation({
     mutationFn: ({ id, amount }: { id: number; amount: number }) =>
       api.addSavingsGoalTransaction(id, amount),
+    onSuccess: invalidate,
+  });
+
+  const updateTransactionMutation = useMutation({
+    mutationFn: ({ id, updates }: { id: number; updates: Partial<Pick<SavingsGoalTransaction, "amount" | "note" | "transaction_date">> }) => api.updateSavingsGoalTransaction(id, updates),
+    onSuccess: invalidate,
+  });
+
+  const deleteTransactionMutation = useMutation({
+    mutationFn: (id: number) => api.deleteSavingsGoalTransaction(id),
     onSuccess: invalidate,
   });
 
@@ -98,10 +115,13 @@ export default function SavingsGoalsPage() {
             <GoalCard
               key={goal.id}
               goal={goal}
+              onEdit={(value) => setEditingGoal(value)}
               onDelete={(id) => deleteMutation.mutate(id)}
               onContribute={async (id, amount) => {
                 await contributeMutation.mutateAsync({ id, amount });
               }}
+              onUpdateTransaction={async (id, updates) => { await updateTransactionMutation.mutateAsync({ id, updates }); }}
+              onDeleteTransaction={(id) => deleteTransactionMutation.mutate(id)}
             />
           ))}
         </div>
@@ -117,6 +137,16 @@ export default function SavingsGoalsPage() {
               targetAmount,
               targetDate,
             });
+          }}
+        />
+      )}
+
+      {editingGoal && (
+        <AddGoalModal
+          initialGoal={editingGoal}
+          onClose={() => setEditingGoal(null)}
+          onSave={async (name, category, targetAmount, targetDate) => {
+            await updateMutation.mutateAsync({ id: editingGoal.id, name, category, targetAmount, targetDate });
           }}
         />
       )}

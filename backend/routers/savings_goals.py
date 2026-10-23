@@ -106,6 +106,24 @@ def add_transaction(
     return _to_goal_out(goal, db)
 
 
+@router.put("/transactions/{txn_id}", response_model=schemas.SavingsGoalTransactionOut)
+def update_transaction(
+    txn_id: int,
+    payload: schemas.SavingsGoalTransactionUpdate,
+    db: Session = Depends(get_db),
+):
+    txn = db.query(models.SavingsGoalTransaction).filter(
+        models.SavingsGoalTransaction.id == txn_id
+    ).first()
+    if not txn:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(txn, field, value)
+    db.commit()
+    db.refresh(txn)
+    return txn
+
+
 @router.delete("/transactions/{txn_id}", status_code=204)
 def delete_transaction(txn_id: int, db: Session = Depends(get_db)):
     txn = db.query(models.SavingsGoalTransaction).filter(

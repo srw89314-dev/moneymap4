@@ -9,8 +9,9 @@ import {
   Target,
   Trash2,
   Plus,
+  Pencil,
 } from "lucide-react";
-import { SavingsGoal, SavingsGoalCategory } from "@/lib/api";
+import { SavingsGoal, SavingsGoalCategory, SavingsGoalTransaction } from "@/lib/api";
 
 const CATEGORY_ICONS: Record<SavingsGoalCategory, typeof Target> = {
   vacation: Palmtree,
@@ -23,12 +24,19 @@ const CATEGORY_ICONS: Record<SavingsGoalCategory, typeof Target> = {
 interface GoalCardProps {
   goal: SavingsGoal;
   onDelete: (id: number) => void;
+  onEdit: (goal: SavingsGoal) => void;
   onContribute: (id: number, amount: number) => Promise<void>;
+  onUpdateTransaction: (id: number, updates: Partial<Pick<SavingsGoalTransaction, "amount" | "note" | "transaction_date">>) => Promise<void>;
+  onDeleteTransaction: (id: number) => void;
 }
 
-export default function GoalCard({ goal, onDelete, onContribute }: GoalCardProps) {
+export default function GoalCard({ goal, onDelete, onEdit, onContribute, onUpdateTransaction, onDeleteTransaction }: GoalCardProps) {
   const [showAdd, setShowAdd] = useState(false);
   const [amount, setAmount] = useState("");
+  const [editingTransaction, setEditingTransaction] = useState<number | null>(null);
+  const [transactionAmount, setTransactionAmount] = useState("");
+  const [transactionNote, setTransactionNote] = useState("");
+  const [transactionDate, setTransactionDate] = useState("");
   const Icon = CATEGORY_ICONS[goal.category];
   const isComplete = goal.percent_complete >= 100;
 
@@ -67,12 +75,10 @@ export default function GoalCard({ goal, onDelete, onContribute }: GoalCardProps
             )}
           </div>
         </div>
-        <button
-          onClick={() => onDelete(goal.id)}
-          className="text-mm-faint hover:text-negative transition-colors p-1"
-        >
-          <Trash2 size={14} />
-        </button>
+        <div className="flex gap-1">
+          <button onClick={() => onEdit(goal)} className="text-mm-faint hover:text-brass-soft p-1" title="Edit goal"><Pencil size={14} /></button>
+          <button onClick={() => onDelete(goal.id)} className="text-mm-faint hover:text-negative transition-colors p-1"><Trash2 size={14} /></button>
+        </div>
       </div>
 
       <div className="flex items-baseline justify-between mb-1.5">
@@ -127,6 +133,31 @@ export default function GoalCard({ goal, onDelete, onContribute }: GoalCardProps
           <Plus size={13} />
           Add contribution
         </button>
+      )}
+
+      {goal.transactions.length > 0 && (
+        <div className="mt-3 pt-3 border-t border-mm-border space-y-2">
+          <p className="text-[11px] text-mm-faint">Recent contributions</p>
+          {goal.transactions.slice(0, 3).map((transaction) => (
+            <div key={transaction.id} className="text-xs">
+              {editingTransaction === transaction.id ? (
+                <div className="space-y-1.5">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input value={transactionAmount} onChange={(e) => setTransactionAmount(e.target.value)} inputMode="decimal" className="bg-mm-surface2 border border-mm-border rounded px-2 py-1 font-mono text-mm-text" />
+                    <input value={transactionDate} onChange={(e) => setTransactionDate(e.target.value)} type="date" className="bg-mm-surface2 border border-mm-border rounded px-2 py-1 text-mm-text" />
+                  </div>
+                  <input value={transactionNote} onChange={(e) => setTransactionNote(e.target.value)} placeholder="Note" className="w-full bg-mm-surface2 border border-mm-border rounded px-2 py-1 text-mm-text" />
+                  <div className="flex justify-end gap-2"><button onClick={() => setEditingTransaction(null)} className="text-mm-muted">Cancel</button><button onClick={async () => { await onUpdateTransaction(transaction.id, { amount: Number(transactionAmount), note: transactionNote || null, transaction_date: transactionDate }); setEditingTransaction(null); }} className="text-brass-soft">Save</button></div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between text-mm-muted">
+                  <span>${transaction.amount.toLocaleString()} · {new Date(transaction.transaction_date).toLocaleDateString()}</span>
+                  <div className="flex gap-1"><button onClick={() => { setEditingTransaction(transaction.id); setTransactionAmount(String(transaction.amount)); setTransactionNote(transaction.note || ""); setTransactionDate(transaction.transaction_date); }} className="hover:text-brass-soft"><Pencil size={12} /></button><button onClick={() => onDeleteTransaction(transaction.id)} className="hover:text-negative"><Trash2 size={12} /></button></div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

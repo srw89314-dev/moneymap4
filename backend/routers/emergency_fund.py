@@ -99,6 +99,24 @@ def add_transaction(payload: schemas.EmergencyFundTransactionCreate, db: Session
     return txn
 
 
+@router.put("/transactions/{txn_id}", response_model=schemas.EmergencyFundTransactionOut)
+def update_transaction(
+    txn_id: int,
+    payload: schemas.EmergencyFundTransactionUpdate,
+    db: Session = Depends(get_db),
+):
+    txn = db.query(models.EmergencyFundTransaction).filter(
+        models.EmergencyFundTransaction.id == txn_id
+    ).first()
+    if not txn:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(txn, field, value)
+    db.commit()
+    db.refresh(txn)
+    return txn
+
+
 @router.delete("/transactions/{txn_id}", status_code=204)
 def delete_transaction(txn_id: int, db: Session = Depends(get_db)):
     txn = db.query(models.EmergencyFundTransaction).filter(

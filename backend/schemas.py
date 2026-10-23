@@ -57,8 +57,8 @@ class InvestmentCreate(BaseModel):
 class InvestmentUpdate(BaseModel):
     name: Optional[str] = None
     account_type: Optional[str] = None
-    current_value: Optional[float] = None
-    cost_basis: Optional[float] = None
+    current_value: Optional[float] = Field(default=None, ge=0)
+    cost_basis: Optional[float] = Field(default=None, ge=0)
     risk_level: Optional[str] = None
 
 
@@ -105,6 +105,14 @@ class CalendarEventCreate(BaseModel):
     recurrence: Literal["none", "monthly", "annual"] = "none"
 
 
+class CalendarEventUpdate(BaseModel):
+    name: Optional[str] = None
+    event_type: Optional[Literal["bill", "payday", "subscription", "renewal", "other"]] = None
+    amount: Optional[float] = None
+    due_date: Optional[date] = None
+    recurrence: Optional[Literal["none", "monthly", "annual"]] = None
+
+
 class CalendarEventOut(BaseModel):
     id: int
     name: str
@@ -131,6 +139,13 @@ class ExpenseCreate(BaseModel):
     description: str
     amount: float = Field(gt=0)
     category: EXPENSE_CATEGORIES = "other"
+    expense_date: Optional[date] = None
+
+
+class ExpenseUpdate(BaseModel):
+    description: Optional[str] = None
+    amount: Optional[float] = Field(default=None, gt=0)
+    category: Optional[EXPENSE_CATEGORIES] = None
     expense_date: Optional[date] = None
 
 
@@ -168,7 +183,7 @@ class AssetCreate(BaseModel):
 class AssetUpdate(BaseModel):
     name: Optional[str] = None
     category: Optional[str] = None
-    value: Optional[float] = None
+    value: Optional[float] = Field(default=None, ge=0)
 
 
 class AssetOut(BaseModel):
@@ -218,7 +233,7 @@ class IncomeSourceCreate(BaseModel):
 class IncomeSourceUpdate(BaseModel):
     name: Optional[str] = None
     source_type: Optional[str] = None
-    amount: Optional[float] = None
+    amount: Optional[float] = Field(default=None, gt=0)
     frequency: Optional[str] = None
     is_active: Optional[bool] = None
 
@@ -253,12 +268,18 @@ class SavingsGoalCreate(BaseModel):
 class SavingsGoalUpdate(BaseModel):
     name: Optional[str] = None
     category: Optional[str] = None
-    target_amount: Optional[float] = None
+    target_amount: Optional[float] = Field(default=None, gt=0)
     target_date: Optional[date] = None
 
 
 class SavingsGoalTransactionCreate(BaseModel):
     amount: float
+    note: Optional[str] = None
+    transaction_date: Optional[date] = None
+
+
+class SavingsGoalTransactionUpdate(BaseModel):
+    amount: Optional[float] = None
     note: Optional[str] = None
     transaction_date: Optional[date] = None
 
@@ -351,6 +372,12 @@ class EmergencyFundSettingsUpdate(BaseModel):
 
 class EmergencyFundTransactionCreate(BaseModel):
     amount: float  # positive = deposit, negative = withdrawal
+    note: Optional[str] = None
+    transaction_date: Optional[date] = None
+
+
+class EmergencyFundTransactionUpdate(BaseModel):
+    amount: Optional[float] = None
     note: Optional[str] = None
     transaction_date: Optional[date] = None
 

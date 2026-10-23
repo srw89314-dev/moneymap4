@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { CalendarEventType, CalendarRecurrence } from "@/lib/api";
+import { CalendarEvent, CalendarEventType, CalendarRecurrence } from "@/lib/api";
 
 interface AddEventModalProps {
+  initialEvent?: CalendarEvent;
   onClose: () => void;
   onSave: (
     name: string,
@@ -29,12 +30,12 @@ const RECURRENCES: { value: CalendarRecurrence; label: string }[] = [
   { value: "annual", label: "Annually" },
 ];
 
-export default function AddEventModal({ onClose, onSave }: AddEventModalProps) {
-  const [name, setName] = useState("");
-  const [eventType, setEventType] = useState<CalendarEventType>("bill");
-  const [dueDate, setDueDate] = useState(new Date().toISOString().slice(0, 10));
-  const [recurrence, setRecurrence] = useState<CalendarRecurrence>("monthly");
-  const [amount, setAmount] = useState("");
+export default function AddEventModal({ initialEvent, onClose, onSave }: AddEventModalProps) {
+  const [name, setName] = useState(initialEvent?.name || "");
+  const [eventType, setEventType] = useState<CalendarEventType>(initialEvent?.event_type || "bill");
+  const [dueDate, setDueDate] = useState(initialEvent?.due_date || new Date().toISOString().slice(0, 10));
+  const [recurrence, setRecurrence] = useState<CalendarRecurrence>(initialEvent?.recurrence || "monthly");
+  const [amount, setAmount] = useState(initialEvent?.amount == null ? "" : String(initialEvent.amount));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +63,7 @@ export default function AddEventModal({ onClose, onSave }: AddEventModalProps) {
       <div className="bg-mm-surface border border-mm-border rounded-card w-full max-w-md p-6 shadow-card">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display text-lg font-semibold text-mm-text">
-            Add Calendar Event
+            {initialEvent ? "Edit Calendar Event" : "Add Calendar Event"}
           </h2>
           <button
             onClick={onClose}
@@ -152,7 +153,7 @@ export default function AddEventModal({ onClose, onSave }: AddEventModalProps) {
             disabled={saving}
             className="w-full bg-brass text-mm-bg font-medium text-sm py-2.5 rounded-lg hover:bg-brass-soft transition-colors disabled:opacity-60"
           >
-            {saving ? "Saving..." : "Add Event"}
+            {saving ? "Saving..." : initialEvent ? "Save Changes" : "Add Event"}
           </button>
         </form>
       </div>

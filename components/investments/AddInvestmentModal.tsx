@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { InvestmentAccountType, RiskLevel } from "@/lib/api";
+import { Investment, InvestmentAccountType, RiskLevel } from "@/lib/api";
 
 interface AddInvestmentModalProps {
+  initialInvestment?: Investment;
   onClose: () => void;
   onSave: (
     name: string,
@@ -30,12 +31,12 @@ const RISK_LEVELS: { value: RiskLevel; label: string }[] = [
   { value: "aggressive", label: "Aggressive" },
 ];
 
-export default function AddInvestmentModal({ onClose, onSave }: AddInvestmentModalProps) {
-  const [name, setName] = useState("");
-  const [accountType, setAccountType] = useState<InvestmentAccountType>("brokerage");
-  const [currentValue, setCurrentValue] = useState("");
-  const [costBasis, setCostBasis] = useState("");
-  const [riskLevel, setRiskLevel] = useState<RiskLevel>("moderate");
+export default function AddInvestmentModal({ initialInvestment, onClose, onSave }: AddInvestmentModalProps) {
+  const [name, setName] = useState(initialInvestment?.name || "");
+  const [accountType, setAccountType] = useState<InvestmentAccountType>(initialInvestment?.account_type || "brokerage");
+  const [currentValue, setCurrentValue] = useState(initialInvestment ? String(initialInvestment.current_value) : "");
+  const [costBasis, setCostBasis] = useState(initialInvestment ? String(initialInvestment.cost_basis) : "");
+  const [riskLevel, setRiskLevel] = useState<RiskLevel>(initialInvestment?.risk_level || "moderate");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,7 +65,7 @@ export default function AddInvestmentModal({ onClose, onSave }: AddInvestmentMod
       <div className="bg-mm-surface border border-mm-border rounded-card w-full max-w-md p-6 shadow-card">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display text-lg font-semibold text-mm-text">
-            Add Investment
+            {initialInvestment ? "Edit Investment" : "Add Investment"}
           </h2>
           <button
             onClick={onClose}
@@ -160,7 +161,7 @@ export default function AddInvestmentModal({ onClose, onSave }: AddInvestmentMod
             disabled={saving}
             className="w-full bg-brass text-mm-bg font-medium text-sm py-2.5 rounded-lg hover:bg-brass-soft transition-colors disabled:opacity-60"
           >
-            {saving ? "Saving..." : "Add Investment"}
+            {saving ? "Saving..." : initialInvestment ? "Save Changes" : "Add Investment"}
           </button>
         </form>
       </div>

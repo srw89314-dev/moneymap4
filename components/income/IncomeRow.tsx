@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Sparkles, Gift, CircleDollarSign, Trash2 } from "lucide-react";
+import { Briefcase, Sparkles, Gift, CircleDollarSign, Pencil, Trash2 } from "lucide-react";
 import { IncomeSource, IncomeSourceType } from "@/lib/api";
 
 const TYPE_META: Record<IncomeSourceType, { label: string; icon: typeof Briefcase }> = {
@@ -23,12 +23,14 @@ interface IncomeRowProps {
   source: IncomeSource;
   onToggleActive: (id: number, isActive: boolean) => void;
   onDelete: (id: number) => void;
+  onEdit: (source: IncomeSource) => void;
 }
 
 export default function IncomeRow({
   source,
   onToggleActive,
   onDelete,
+  onEdit,
 }: IncomeRowProps) {
   const meta = TYPE_META[source.source_type];
   const Icon = meta.icon;
@@ -54,6 +56,13 @@ export default function IncomeRow({
             ${source.monthly_equivalent.toLocaleString()}/mo
           </span>
         )}
+        <button
+          onClick={() => onEdit(source)}
+          className="text-mm-faint hover:text-brass-soft transition-all"
+          title="Edit income"
+        >
+          <Pencil size={14} />
+        </button>
         <button
           onClick={() => onToggleActive(source.id, !source.is_active)}
           className={`text-[11px] font-medium px-2 py-1 rounded-full transition-colors ${

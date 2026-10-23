@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, LineChart, TrendingUp, Gauge } from "lucide-react";
-import { api, InvestmentAccountType, RiskLevel } from "@/lib/api";
+import { api, Investment, InvestmentAccountType, RiskLevel } from "@/lib/api";
 import KpiCard from "@/components/dashboard/KpiCard";
 import AddInvestmentModal from "@/components/investments/AddInvestmentModal";
 import HoldingsList from "@/components/investments/HoldingsList";
@@ -14,6 +14,7 @@ export default function InvestmentsPage() {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [returnRate, setReturnRate] = useState(7);
+  const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
 
   const { data: summary, error } = useQuery({
     queryKey: ["investments", "summary", returnRate],
@@ -42,6 +43,12 @@ export default function InvestmentsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteInvestment(id),
+    onSuccess: invalidate,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, name, accountType, currentValue, costBasis, riskLevel }: { id: number; name: string; accountType: InvestmentAccountType; currentValue: number; costBasis: number; riskLevel: RiskLevel }) =>
+      api.updateInvestment(id, { name, account_type: accountType, current_value: currentValue, cost_basis: costBasis, risk_level: riskLevel }),
     onSuccess: invalidate,
   });
 
@@ -140,6 +147,7 @@ export default function InvestmentsPage() {
             </p>
             <HoldingsList
               holdings={summary.accounts}
+              onEdit={(investment) => setEditingInvestment(investment)}
               onDelete={(id) => deleteMutation.mutate(id)}
             />
           </div>
@@ -157,6 +165,16 @@ export default function InvestmentsPage() {
               costBasis,
               riskLevel,
             });
+          }}
+        />
+      )}
+
+      {editingInvestment && (
+        <AddInvestmentModal
+          initialInvestment={editingInvestment}
+          onClose={() => setEditingInvestment(null)}
+          onSave={async (name, accountType, currentValue, costBasis, riskLevel) => {
+            await updateMutation.mutateAsync({ id: editingInvestment.id, name, accountType, currentValue, costBasis, riskLevel });
           }}
         />
       )}

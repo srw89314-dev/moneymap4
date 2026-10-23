@@ -1,4 +1,4 @@
-import { Receipt, Banknote, Repeat, RefreshCw, CalendarDays, Trash2 } from "lucide-react";
+import { Receipt, Banknote, Repeat, RefreshCw, CalendarDays, Pencil, Trash2 } from "lucide-react";
 import { CalendarEvent, CalendarEventType } from "@/lib/api";
 
 const TYPE_META: Record<
@@ -15,9 +15,10 @@ const TYPE_META: Record<
 interface EventListProps {
   events: CalendarEvent[];
   onDelete: (id: number) => void;
+  onEdit: (event: CalendarEvent) => void;
 }
 
-export default function EventList({ events, onDelete }: EventListProps) {
+export default function EventList({ events, onDelete, onEdit }: EventListProps) {
   if (events.length === 0) {
     return (
       <p className="text-sm text-mm-muted text-center py-10">
@@ -64,12 +65,10 @@ export default function EventList({ events, onDelete }: EventListProps) {
                 </span>
               )}
               {e.source === "calendar" && (
-                <button
-                  onClick={() => onDelete(e.id)}
-                  className="opacity-0 group-hover:opacity-100 text-mm-faint hover:text-negative transition-all"
-                >
-                  <Trash2 size={14} />
-                </button>
+                <>
+                  <button onClick={() => onEdit(e)} className="text-mm-faint hover:text-brass-soft" title="Edit event"><Pencil size={14} /></button>
+                  <button onClick={() => onDelete(e.id)} className="text-mm-faint hover:text-negative transition-all"><Trash2 size={14} /></button>
+                </>
               )}
             </div>
           </div>

@@ -12,7 +12,7 @@ two disagree — treat this list as the actual work queue.
 
 1. [x] **Data export / backup** — done 2026-09-09, see below.
 2. [ ] Uptime monitoring (free ping service on `/api/health`)
-3. [ ] Edit capability for every module (only Debt Center has it)
+3. [x] Edit capability for every user-entered record (completed 2026-10-23)
 4. [ ] Global Quick Add (currently a decorative dead button)
 5. [ ] PWA install support (add-to-home-screen on phone)
 6. [ ] Next.js security patch bump (isolated version bump, own step)
@@ -161,6 +161,12 @@ It does **not** mean the bill has already been paid.
 
 - [x] Dashboard (live data aggregation)
 - [x] Debt Center (snowball/avalanche simulation, edit capability)
+- [x] **Edit-everywhere consistency (2026-10-23).** User-entered expenses,
+      standalone calendar events, income sources, savings goals and their
+      contributions, investments, assets, emergency-fund transactions, debts,
+      recurring budget occurrences, and module settings can all be corrected
+      after creation. History-sensitive recurring-budget edits retain the
+      separate “this month” and “this and future months” scopes.
 - [x] Emergency Fund (milestone tracking, transaction log)
 - [x] Budget Center (zero-based budgeting, donut chart)
 - [x] Savings Goals (multi-goal, progress bars, target dates)
@@ -297,7 +303,7 @@ Build in this order:
    the vision phases above)
 
 - [ ] Global Quick Add (currently a decorative dead button)
-- [ ] Edit capability for remaining modules (only Debt Center has it so far)
+- [x] Edit capability for user-entered records across modules
 - [ ] Credit Center
 - [ ] Insurance Review
 - [ ] CSV export / data backup

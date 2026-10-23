@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { SavingsGoalCategory } from "@/lib/api";
+import { SavingsGoal, SavingsGoalCategory } from "@/lib/api";
 
 interface AddGoalModalProps {
+  initialGoal?: SavingsGoal;
   onClose: () => void;
   onSave: (
     name: string,
@@ -22,11 +23,11 @@ const CATEGORIES: { value: SavingsGoalCategory; label: string }[] = [
   { value: "custom", label: "Custom" },
 ];
 
-export default function AddGoalModal({ onClose, onSave }: AddGoalModalProps) {
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<SavingsGoalCategory>("custom");
-  const [targetAmount, setTargetAmount] = useState("");
-  const [targetDate, setTargetDate] = useState("");
+export default function AddGoalModal({ initialGoal, onClose, onSave }: AddGoalModalProps) {
+  const [name, setName] = useState(initialGoal?.name || "");
+  const [category, setCategory] = useState<SavingsGoalCategory>(initialGoal?.category || "custom");
+  const [targetAmount, setTargetAmount] = useState(initialGoal ? String(initialGoal.target_amount) : "");
+  const [targetDate, setTargetDate] = useState(initialGoal?.target_date || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +55,7 @@ export default function AddGoalModal({ onClose, onSave }: AddGoalModalProps) {
       <div className="bg-mm-surface border border-mm-border rounded-card w-full max-w-md p-6 shadow-card">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display text-lg font-semibold text-mm-text">
-            New Savings Goal
+            {initialGoal ? "Edit Savings Goal" : "New Savings Goal"}
           </h2>
           <button
             onClick={onClose}
@@ -129,7 +130,7 @@ export default function AddGoalModal({ onClose, onSave }: AddGoalModalProps) {
             disabled={saving}
             className="w-full bg-brass text-mm-bg font-medium text-sm py-2.5 rounded-lg hover:bg-brass-soft transition-colors disabled:opacity-60"
           >
-            {saving ? "Creating..." : "Create Goal"}
+            {saving ? "Saving..." : initialGoal ? "Save Changes" : "Create Goal"}
           </button>
         </form>
       </div>

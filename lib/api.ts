@@ -451,6 +451,16 @@ export const api = {
       body: JSON.stringify({ amount, note }),
     }).then((r) => handle(r)),
 
+  updateEmergencyFundTransaction: (
+    id: number,
+    updates: Partial<Pick<EFTransaction, "amount" | "note" | "transaction_date">>
+  ): Promise<EFTransaction> =>
+    apiFetch(`${API_BASE}/emergency-fund/transactions/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }).then((r) => handle(r)),
+
   deleteEmergencyFundTransaction: (id: number): Promise<void> =>
     apiFetch(`${API_BASE}/emergency-fund/transactions/${id}`, {
       method: "DELETE",
@@ -514,6 +524,16 @@ export const api = {
       }),
     }).then((r) => handle(r)),
 
+  updateSavingsGoal: (
+    id: number,
+    updates: Partial<Pick<SavingsGoal, "name" | "category" | "target_amount" | "target_date">>
+  ): Promise<SavingsGoal> =>
+    apiFetch(`${API_BASE}/savings-goals/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }).then((r) => handle(r)),
+
   deleteSavingsGoal: (id: number): Promise<void> =>
     apiFetch(`${API_BASE}/savings-goals/${id}`, { method: "DELETE" }).then((r) => {
       if (!r.ok) throw new Error("Failed to delete goal");
@@ -529,6 +549,21 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ amount, note }),
     }).then((r) => handle(r)),
+
+  updateSavingsGoalTransaction: (
+    id: number,
+    updates: Partial<Pick<SavingsGoalTransaction, "amount" | "note" | "transaction_date">>
+  ): Promise<SavingsGoalTransaction> =>
+    apiFetch(`${API_BASE}/savings-goals/transactions/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }).then((r) => handle(r)),
+
+  deleteSavingsGoalTransaction: (id: number): Promise<void> =>
+    apiFetch(`${API_BASE}/savings-goals/transactions/${id}`, { method: "DELETE" }).then((r) => {
+      if (!r.ok) throw new Error("Failed to delete contribution");
+    }),
 
   getIncomeSummary: (): Promise<IncomeSummary> =>
     apiFetch(`${API_BASE}/income/summary`).then((r) => handle(r)),
@@ -552,7 +587,7 @@ export const api = {
 
   updateIncomeSource: (
     id: number,
-    updates: Partial<{ is_active: boolean }>
+    updates: Partial<Pick<IncomeSource, "name" | "source_type" | "amount" | "frequency" | "is_active">>
   ): Promise<IncomeSource> =>
     apiFetch(`${API_BASE}/income/${id}`, {
       method: "PUT",
@@ -577,6 +612,16 @@ export const api = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, category, value }),
+    }).then((r) => handle(r)),
+
+  updateAsset: (
+    id: number,
+    updates: Partial<Pick<Asset, "name" | "category" | "value">>
+  ): Promise<Asset> =>
+    apiFetch(`${API_BASE}/net-worth/assets/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
     }).then((r) => handle(r)),
 
   deleteAsset: (id: number): Promise<void> =>
@@ -611,6 +656,16 @@ export const api = {
       }),
     }).then((r) => handle(r)),
 
+  updateExpense: (
+    id: number,
+    updates: Partial<Pick<Expense, "description" | "amount" | "category" | "expense_date">>
+  ): Promise<Expense> =>
+    apiFetch(`${API_BASE}/expenses/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    }).then((r) => handle(r)),
+
   deleteExpense: (id: number): Promise<void> =>
     apiFetch(`${API_BASE}/expenses/${id}`, { method: "DELETE" }).then((r) => {
       if (!r.ok) throw new Error("Failed to delete expense");
@@ -638,6 +693,16 @@ export const api = {
         recurrence,
         amount: amount ?? null,
       }),
+    }).then((r) => handle(r)),
+
+  updateCalendarEvent: (
+    id: number,
+    updates: Partial<Pick<CalendarEvent, "name" | "event_type" | "amount" | "due_date" | "recurrence">>
+  ): Promise<CalendarEvent> =>
+    apiFetch(`${API_BASE}/calendar/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
     }).then((r) => handle(r)),
 
   deleteCalendarEvent: (id: number): Promise<void> =>
@@ -670,6 +735,16 @@ export const api = {
         cost_basis: costBasis,
         risk_level: riskLevel,
       }),
+    }).then((r) => handle(r)),
+
+  updateInvestment: (
+    id: number,
+    updates: Partial<Pick<Investment, "name" | "account_type" | "current_value" | "cost_basis" | "risk_level">>
+  ): Promise<Investment> =>
+    apiFetch(`${API_BASE}/investments/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
     }).then((r) => handle(r)),
 
   deleteInvestment: (id: number): Promise<void> =>
