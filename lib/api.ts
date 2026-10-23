@@ -290,6 +290,21 @@ export interface Expense {
   amount: number;
   category: ExpenseCategory;
   expense_date: string;
+  recurring: boolean;
+  recurrence_type: "fixed" | "variable" | null;
+  frequency: "monthly" | null;
+  due_day: number | null;
+}
+
+export interface ExpenseInput {
+  description: string;
+  amount: number;
+  category: ExpenseCategory;
+  expense_date?: string;
+  recurring: boolean;
+  recurrence_type: "fixed" | "variable";
+  frequency: "monthly";
+  due_day?: number;
 }
 
 export interface CategoryBreakdown {
@@ -639,26 +654,16 @@ export const api = {
       `${API_BASE}/expenses/summary${month ? `?month=${month}` : ""}`
     ).then((r) => handle(r)),
 
-  createExpense: (
-    description: string,
-    amount: number,
-    category: ExpenseCategory,
-    expenseDate?: string
-  ): Promise<Expense> =>
+  createExpense: (expense: ExpenseInput): Promise<Expense> =>
     apiFetch(`${API_BASE}/expenses`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        description,
-        amount,
-        category,
-        expense_date: expenseDate || null,
-      }),
+      body: JSON.stringify(expense),
     }).then((r) => handle(r)),
 
   updateExpense: (
     id: number,
-    updates: Partial<Pick<Expense, "description" | "amount" | "category" | "expense_date">>
+    updates: Partial<ExpenseInput>
   ): Promise<Expense> =>
     apiFetch(`${API_BASE}/expenses/${id}`, {
       method: "PUT",

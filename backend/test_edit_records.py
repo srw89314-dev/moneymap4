@@ -44,6 +44,44 @@ class EditRecordTests(unittest.TestCase):
         self.assertEqual(changed_event.amount, 75)
         self.assertEqual(changed_event.due_date.day, 12)
 
+    def test_expense_can_be_made_recurring_without_counting_future_as_paid(self):
+        expense = expenses.create_expense(
+            schemas.ExpenseCreate(
+                description="Netflix",
+                amount=17.99,
+                category="subscriptions",
+                expense_date=date(2026, 10, 15),
+            ),
+            self.db,
+        )
+        changed = expenses.update_expense(
+            expense.id,
+            schemas.ExpenseUpdate(
+                recurring=True,
+                recurrence_type="fixed",
+                frequency="monthly",
+                due_day=15,
+            ),
+            self.db,
+        )
+
+        self.assertTrue(changed.recurring)
+        self.assertEqual(changed.due_day, 15)
+        october = (
+            self.db.query(models.BudgetLineItem)
+            .filter(models.BudgetLineItem.budget_month == "2026-10")
+            .one()
+        )
+        self.assertTrue(october.is_paid)
+        self.assertEqual(october.actual_amount, 17.99)
+
+        from routers import budget
+
+        november = budget.get_summary("2026-11", self.db)["categories"][2]["items"]
+        self.assertEqual(len(november), 1)
+        self.assertFalse(november[0]["is_paid"])
+        self.assertEqual(november[0]["planned_amount"], 17.99)
+
     def test_income_investment_and_asset_can_be_edited(self):
         source = income.create_source(
             schemas.IncomeSourceCreate(name="Job", amount=1000, frequency="weekly"), self.db

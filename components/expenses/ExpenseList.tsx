@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Repeat2, Trash2 } from "lucide-react";
 import { Expense } from "@/lib/api";
 
 const LABELS: Record<string, string> = {
@@ -40,6 +40,11 @@ export default function ExpenseList({ expenses, onDelete, onEdit }: ExpenseListP
                 month: "short",
                 day: "numeric",
               })}
+              {e.recurring && (
+                <span className="inline-flex items-center gap-1 ml-1.5 text-brass-soft">
+                  <Repeat2 size={11} /> Monthly · day {e.due_day}
+                </span>
+              )}
             </p>
           </div>
           <div className="flex items-center gap-3">

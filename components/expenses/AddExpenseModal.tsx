@@ -2,17 +2,12 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { Expense, ExpenseCategory } from "@/lib/api";
+import { Expense, ExpenseCategory, ExpenseInput } from "@/lib/api";
 
 interface AddExpenseModalProps {
   initialExpense?: Expense;
   onClose: () => void;
-  onSave: (
-    description: string,
-    amount: number,
-    category: ExpenseCategory,
-    date?: string
-  ) => Promise<void>;
+  onSave: (expense: ExpenseInput) => Promise<void>;
 }
 
 const CATEGORIES: { value: ExpenseCategory; label: string }[] = [
@@ -32,6 +27,13 @@ export default function AddExpenseModal({ initialExpense, onClose, onSave }: Add
   const [amount, setAmount] = useState(initialExpense ? String(initialExpense.amount) : "");
   const [category, setCategory] = useState<ExpenseCategory>(initialExpense?.category || "other");
   const [date, setDate] = useState(initialExpense?.expense_date || new Date().toISOString().slice(0, 10));
+  const [recurring, setRecurring] = useState(initialExpense?.recurring || false);
+  const [recurrenceType, setRecurrenceType] = useState<"fixed" | "variable">(
+    initialExpense?.recurrence_type || "fixed"
+  );
+  const [dueDay, setDueDay] = useState(
+    String(initialExpense?.due_day || Number((initialExpense?.expense_date || new Date().toISOString().slice(0, 10)).slice(8, 10)))
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +47,22 @@ export default function AddExpenseModal({ initialExpense, onClose, onSave }: Add
     }
     setSaving(true);
     try {
-      await onSave(description.trim(), num, category, date);
+      const parsedDueDay = Number(dueDay);
+      if (recurring && (!Number.isInteger(parsedDueDay) || parsedDueDay < 1 || parsedDueDay > 31)) {
+        setError("Choose a monthly due day from 1 to 31.");
+        setSaving(false);
+        return;
+      }
+      await onSave({
+        description: description.trim(),
+        amount: num,
+        category,
+        expense_date: date,
+        recurring,
+        recurrence_type: recurrenceType,
+        frequency: "monthly",
+        ...(recurring ? { due_day: parsedDueDay } : {}),
+      });
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -125,6 +142,50 @@ export default function AddExpenseModal({ initialExpense, onClose, onSave }: Add
                 className="w-full bg-mm-surface2 border border-mm-border rounded-lg px-3 py-2 text-sm text-mm-text focus:outline-none focus:border-brass/50"
               />
             </div>
+          </div>
+
+          <div className="rounded-lg border border-mm-border bg-mm-surface2 p-3 space-y-3">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <span>
+                <span className="block text-sm text-mm-text">Recurring monthly expense</span>
+                <span className="block text-xs text-mm-muted mt-0.5">
+                  Add future months to your Budget and Calendar without marking them paid.
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={recurring}
+                onChange={(e) => setRecurring(e.target.checked)}
+                className="accent-[#C9A227] w-4 h-4 shrink-0"
+              />
+            </label>
+
+            {recurring && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-mm-muted mb-1.5 block">Amount behavior</label>
+                  <select
+                    value={recurrenceType}
+                    onChange={(e) => setRecurrenceType(e.target.value as "fixed" | "variable")}
+                    className="w-full bg-mm-surface border border-mm-border rounded-lg px-3 py-2 text-sm text-mm-text focus:outline-none focus:border-brass/50"
+                  >
+                    <option value="fixed">Fixed amount</option>
+                    <option value="variable">Variable estimate</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-mm-muted mb-1.5 block">Due day</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="31"
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value)}
+                    className="w-full bg-mm-surface border border-mm-border rounded-lg px-3 py-2 text-sm text-mm-text focus:outline-none focus:border-brass/50"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {error && <p className="text-xs text-negative">{error}</p>}

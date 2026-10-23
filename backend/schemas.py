@@ -140,6 +140,10 @@ class ExpenseCreate(BaseModel):
     amount: float = Field(gt=0)
     category: EXPENSE_CATEGORIES = "other"
     expense_date: Optional[date] = None
+    recurring: bool = False
+    recurrence_type: Literal["fixed", "variable"] = "fixed"
+    frequency: Literal["monthly"] = "monthly"
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
 
 
 class ExpenseUpdate(BaseModel):
@@ -147,6 +151,10 @@ class ExpenseUpdate(BaseModel):
     amount: Optional[float] = Field(default=None, gt=0)
     category: Optional[EXPENSE_CATEGORIES] = None
     expense_date: Optional[date] = None
+    recurring: Optional[bool] = None
+    recurrence_type: Optional[Literal["fixed", "variable"]] = None
+    frequency: Optional[Literal["monthly"]] = None
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
 
 
 class ExpenseOut(BaseModel):
@@ -155,6 +163,10 @@ class ExpenseOut(BaseModel):
     amount: float
     category: str
     expense_date: date
+    recurring: bool = False
+    recurrence_type: Optional[str] = None
+    frequency: Optional[str] = None
+    due_day: Optional[int] = None
 
     class Config:
         from_attributes = True
