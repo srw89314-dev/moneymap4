@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Wallet, TrendingUp, Repeat, Check } from "lucide-react";
-import { api, IncomeSourceType, IncomeFrequency } from "@/lib/api";
+import { api, IncomeSource, IncomeSourceType, IncomeFrequency } from "@/lib/api";
 import KpiCard from "@/components/dashboard/KpiCard";
 import AddIncomeModal from "@/components/income/AddIncomeModal";
 import IncomeRow from "@/components/income/IncomeRow";
@@ -12,6 +12,7 @@ export default function IncomePage() {
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [synced, setSynced] = useState(false);
+  const [editingSource, setEditingSource] = useState<IncomeSource | null>(null);
 
   const { data: summary, error } = useQuery({
     queryKey: ["income", "summary"],
@@ -39,6 +40,12 @@ export default function IncomePage() {
   const toggleMutation = useMutation({
     mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) =>
       api.updateIncomeSource(id, { is_active: isActive }),
+    onSuccess: invalidate,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, name, sourceType, amount, frequency }: { id: number; name: string; sourceType: IncomeSourceType; amount: number; frequency: IncomeFrequency }) =>
+      api.updateIncomeSource(id, { name, source_type: sourceType, amount, frequency }),
     onSuccess: invalidate,
   });
 
@@ -139,6 +146,7 @@ export default function IncomePage() {
                   <IncomeRow
                     key={s.id}
                     source={s}
+                    onEdit={(source) => setEditingSource(source)}
                     onToggleActive={(id, isActive) =>
                       toggleMutation.mutate({ id, isActive })
                     }
@@ -159,6 +167,7 @@ export default function IncomePage() {
                   <IncomeRow
                     key={s.id}
                     source={s}
+                    onEdit={(source) => setEditingSource(source)}
                     onToggleActive={(id, isActive) =>
                       toggleMutation.mutate({ id, isActive })
                     }
@@ -194,6 +203,16 @@ export default function IncomePage() {
           onClose={() => setShowModal(false)}
           onSave={async (name, sourceType, amount, frequency) => {
             await createMutation.mutateAsync({ name, sourceType, amount, frequency });
+          }}
+        />
+      )}
+
+      {editingSource && (
+        <AddIncomeModal
+          initialSource={editingSource}
+          onClose={() => setEditingSource(null)}
+          onSave={async (name, sourceType, amount, frequency) => {
+            await updateMutation.mutateAsync({ id: editingSource.id, name, sourceType, amount, frequency });
           }}
         />
       )}

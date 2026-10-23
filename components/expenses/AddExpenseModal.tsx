@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { ExpenseCategory } from "@/lib/api";
+import { Expense, ExpenseCategory } from "@/lib/api";
 
 interface AddExpenseModalProps {
+  initialExpense?: Expense;
   onClose: () => void;
   onSave: (
     description: string,
@@ -26,11 +27,11 @@ const CATEGORIES: { value: ExpenseCategory; label: string }[] = [
   { value: "other", label: "Other" },
 ];
 
-export default function AddExpenseModal({ onClose, onSave }: AddExpenseModalProps) {
-  const [description, setDescription] = useState("");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState<ExpenseCategory>("other");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+export default function AddExpenseModal({ initialExpense, onClose, onSave }: AddExpenseModalProps) {
+  const [description, setDescription] = useState(initialExpense?.description || "");
+  const [amount, setAmount] = useState(initialExpense ? String(initialExpense.amount) : "");
+  const [category, setCategory] = useState<ExpenseCategory>(initialExpense?.category || "other");
+  const [date, setDate] = useState(initialExpense?.expense_date || new Date().toISOString().slice(0, 10));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +59,7 @@ export default function AddExpenseModal({ onClose, onSave }: AddExpenseModalProp
       <div className="bg-mm-surface border border-mm-border rounded-card w-full max-w-md p-6 shadow-card">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display text-lg font-semibold text-mm-text">
-            Log an Expense
+            {initialExpense ? "Edit Expense" : "Log an Expense"}
           </h2>
           <button
             onClick={onClose}
@@ -133,7 +134,7 @@ export default function AddExpenseModal({ onClose, onSave }: AddExpenseModalProp
             disabled={saving}
             className="w-full bg-brass text-mm-bg font-medium text-sm py-2.5 rounded-lg hover:bg-brass-soft transition-colors disabled:opacity-60"
           >
-            {saving ? "Saving..." : "Log Expense"}
+            {saving ? "Saving..." : initialExpense ? "Save Changes" : "Log Expense"}
           </button>
         </form>
       </div>

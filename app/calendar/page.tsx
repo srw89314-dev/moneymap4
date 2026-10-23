@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Receipt, Clock, CalendarDays } from "lucide-react";
-import { api, CalendarEventType, CalendarRecurrence } from "@/lib/api";
+import { api, CalendarEvent, CalendarEventType, CalendarRecurrence } from "@/lib/api";
 import KpiCard from "@/components/dashboard/KpiCard";
 import MonthSelector from "@/components/expenses/MonthSelector";
 import AddEventModal from "@/components/calendar/AddEventModal";
@@ -18,6 +18,7 @@ export default function CalendarPage() {
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
   const [showModal, setShowModal] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
   const { data: summary, error } = useQuery({
     queryKey: ["calendar", "summary", month],
@@ -46,6 +47,12 @@ export default function CalendarPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => api.deleteCalendarEvent(id),
+    onSuccess: invalidate,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, name, eventType, dueDate, recurrence, amount }: { id: number; name: string; eventType: CalendarEventType; dueDate: string; recurrence: CalendarRecurrence; amount?: number }) =>
+      api.updateCalendarEvent(id, { name, event_type: eventType, due_date: dueDate, recurrence, amount: amount ?? null }),
     onSuccess: invalidate,
   });
 
@@ -101,6 +108,7 @@ export default function CalendarPage() {
           <div className="bg-mm-surface border border-mm-border rounded-card p-5 shadow-card">
             <EventList
               events={summary.events}
+              onEdit={(event) => setEditingEvent(event)}
               onDelete={(id) => deleteMutation.mutate(id)}
             />
           </div>
@@ -112,6 +120,16 @@ export default function CalendarPage() {
           onClose={() => setShowModal(false)}
           onSave={async (name, eventType, dueDate, recurrence, amount) => {
             await addMutation.mutateAsync({ name, eventType, dueDate, recurrence, amount });
+          }}
+        />
+      )}
+
+      {editingEvent && (
+        <AddEventModal
+          initialEvent={editingEvent}
+          onClose={() => setEditingEvent(null)}
+          onSave={async (name, eventType, dueDate, recurrence, amount) => {
+            await updateMutation.mutateAsync({ id: editingEvent.id, name, eventType, dueDate, recurrence, amount });
           }}
         />
       )}

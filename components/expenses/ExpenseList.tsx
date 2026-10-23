@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { Expense } from "@/lib/api";
 
 const LABELS: Record<string, string> = {
@@ -16,9 +16,10 @@ const LABELS: Record<string, string> = {
 interface ExpenseListProps {
   expenses: Expense[];
   onDelete: (id: number) => void;
+  onEdit: (expense: Expense) => void;
 }
 
-export default function ExpenseList({ expenses, onDelete }: ExpenseListProps) {
+export default function ExpenseList({ expenses, onDelete, onEdit }: ExpenseListProps) {
   if (expenses.length === 0) {
     return (
       <p className="text-sm text-mm-muted text-center py-8">
@@ -45,6 +46,13 @@ export default function ExpenseList({ expenses, onDelete }: ExpenseListProps) {
             <span className="font-mono text-sm text-mm-text">
               ${e.amount.toLocaleString()}
             </span>
+            <button
+              onClick={() => onEdit(e)}
+              className="text-mm-faint hover:text-brass-soft transition-all"
+              title="Edit expense"
+            >
+              <Pencil size={14} />
+            </button>
             <button
               onClick={() => onDelete(e.id)}
               className="opacity-0 group-hover:opacity-100 text-mm-faint hover:text-negative transition-all"

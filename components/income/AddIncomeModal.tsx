@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { IncomeSourceType, IncomeFrequency } from "@/lib/api";
+import { IncomeSource, IncomeSourceType, IncomeFrequency } from "@/lib/api";
 
 interface AddIncomeModalProps {
+  initialSource?: IncomeSource;
   onClose: () => void;
   onSave: (
     name: string,
@@ -30,11 +31,11 @@ const FREQUENCIES: { value: IncomeFrequency; label: string }[] = [
   { value: "one_time", label: "One-time" },
 ];
 
-export default function AddIncomeModal({ onClose, onSave }: AddIncomeModalProps) {
-  const [name, setName] = useState("");
-  const [sourceType, setSourceType] = useState<IncomeSourceType>("salary");
-  const [amount, setAmount] = useState("");
-  const [frequency, setFrequency] = useState<IncomeFrequency>("biweekly");
+export default function AddIncomeModal({ initialSource, onClose, onSave }: AddIncomeModalProps) {
+  const [name, setName] = useState(initialSource?.name || "");
+  const [sourceType, setSourceType] = useState<IncomeSourceType>(initialSource?.source_type || "salary");
+  const [amount, setAmount] = useState(initialSource ? String(initialSource.amount) : "");
+  const [frequency, setFrequency] = useState<IncomeFrequency>(initialSource?.frequency || "biweekly");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +63,7 @@ export default function AddIncomeModal({ onClose, onSave }: AddIncomeModalProps)
       <div className="bg-mm-surface border border-mm-border rounded-card w-full max-w-md p-6 shadow-card">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display text-lg font-semibold text-mm-text">
-            Add Income Source
+            {initialSource ? "Edit Income Source" : "Add Income Source"}
           </h2>
           <button
             onClick={onClose}
@@ -142,7 +143,7 @@ export default function AddIncomeModal({ onClose, onSave }: AddIncomeModalProps)
             disabled={saving}
             className="w-full bg-brass text-mm-bg font-medium text-sm py-2.5 rounded-lg hover:bg-brass-soft transition-colors disabled:opacity-60"
           >
-            {saving ? "Adding..." : "Add Income Source"}
+            {saving ? "Saving..." : initialSource ? "Save Changes" : "Add Income Source"}
           </button>
         </form>
       </div>

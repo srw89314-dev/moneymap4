@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, LucideIcon } from "lucide-react";
+import { Pencil, Plus, Trash2, LucideIcon } from "lucide-react";
 import { Asset, AssetCategory } from "@/lib/api";
 
 const CATEGORY_LABELS: Record<AssetCategory, string> = {
@@ -19,6 +19,7 @@ interface AssetCategorySectionProps {
   total: number;
   onAdd: (name: string, value: number) => Promise<void>;
   onDelete: (id: number) => void;
+  onUpdate: (id: number, name: string, value: number) => Promise<void>;
 }
 
 export default function AssetCategorySection({
@@ -28,10 +29,14 @@ export default function AssetCategorySection({
   total,
   onAdd,
   onDelete,
+  onUpdate,
 }: AssetCategorySectionProps) {
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editValue, setEditValue] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,17 +70,26 @@ export default function AssetCategorySection({
             key={item.id}
             className="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-mm-surface2 group"
           >
-            <span className="text-sm text-mm-muted">{item.name}</span>
+            {editingId === item.id ? (
+              <div className="flex flex-1 gap-2">
+                <input value={editName} onChange={(e) => setEditName(e.target.value)} className="min-w-0 flex-1 bg-mm-bg border border-mm-border rounded px-2 py-1 text-sm text-mm-text" />
+                <input value={editValue} onChange={(e) => setEditValue(e.target.value)} inputMode="decimal" className="w-24 bg-mm-bg border border-mm-border rounded px-2 py-1 text-sm font-mono text-mm-text" />
+                <button onClick={async () => { await onUpdate(item.id, editName.trim(), Number(editValue)); setEditingId(null); }} className="text-xs text-brass-soft">Save</button>
+              </div>
+            ) : <span className="text-sm text-mm-muted">{item.name}</span>}
             <div className="flex items-center gap-2">
+              {editingId !== item.id && <>
               <span className="font-mono text-sm text-mm-text">
                 ${item.value.toLocaleString()}
               </span>
+              <button onClick={() => { setEditingId(item.id); setEditName(item.name); setEditValue(String(item.value)); }} className="text-mm-faint hover:text-brass-soft"><Pencil size={13} /></button>
               <button
                 onClick={() => onDelete(item.id)}
                 className="opacity-0 group-hover:opacity-100 text-mm-faint hover:text-negative transition-all"
               >
                 <Trash2 size={13} />
               </button>
+              </>}
             </div>
           </div>
         ))}
