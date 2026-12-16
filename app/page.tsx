@@ -7,6 +7,7 @@ import FinancialGradeGauge from "@/components/dashboard/FinancialGradeGauge";
 import KpiCard from "@/components/dashboard/KpiCard";
 import NextBestMove from "@/components/dashboard/NextBestMove";
 import Link from "next/link";
+import NetWorthTicker from "@/components/dashboard/NetWorthTicker";
 
 interface NextMove {
   action: string;
@@ -85,9 +86,10 @@ export default function DashboardPage() {
     queryFn: () => api.getBudgetSummary(),
   });
 
-  const { data: netWorth } = useQuery({
+  const { data: netWorth, isFetching: netWorthFetching, refetch: refetchNetWorth } = useQuery({
     queryKey: ["net-worth", "summary"],
     queryFn: api.getNetWorthSummary,
+    refetchInterval: 60_000,
   });
 
   const loading = debtLoading || efLoading || budgetLoading;
@@ -104,6 +106,8 @@ export default function DashboardPage() {
           Here&apos;s where things stand today.
         </p>
       </div>
+
+      <NetWorthTicker summary={netWorth} isFetching={netWorthFetching} onRefresh={() => { void refetchNetWorth(); }} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-mm-surface border border-mm-border rounded-card shadow-card flex flex-col items-center justify-center lg:col-span-1">
