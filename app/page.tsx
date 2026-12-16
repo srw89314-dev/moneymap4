@@ -107,7 +107,7 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      <NetWorthTicker summary={netWorth} isFetching={netWorthFetching} onRefresh={() => { void refetchNetWorth(); }} />
+      <div className="space-y-2">\n        <NetWorthTicker summary={netWorth} isFetching={netWorthFetching} onRefresh={() => { void refetchNetWorth(); }} />\n        <a href="/ticker" target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-brass-soft hover:underline">Open compact desktop ticker ↗</a>\n      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-mm-surface border border-mm-border rounded-card shadow-card flex flex-col items-center justify-center lg:col-span-1">
