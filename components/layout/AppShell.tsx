@@ -24,7 +24,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     },
   });
 
-  if (isLoginPage) {
+  if (isLoginPage || pathname === "/ticker") {
     return <AuthGuard>{children}</AuthGuard>;
   }
 
