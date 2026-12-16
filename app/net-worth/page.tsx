@@ -8,6 +8,7 @@ import KpiCard from "@/components/dashboard/KpiCard";
 import AssetCategorySection from "@/components/net-worth/AssetCategorySection";
 import LiabilitiesList from "@/components/net-worth/LiabilitiesList";
 import NetWorthTrendChart from "@/components/net-worth/NetWorthTrendChart";
+import NetWorthImport from "@/components/net-worth/NetWorthImport";
 
 const CATEGORY_ICONS: Record<AssetCategory, typeof Wallet> = {
   cash: Wallet,
@@ -112,6 +113,7 @@ export default function NetWorthPage() {
 
       {summary && (
         <>
+          <NetWorthImport summary={summary} onComplete={invalidate} />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <KpiCard
               label="Net Worth"
