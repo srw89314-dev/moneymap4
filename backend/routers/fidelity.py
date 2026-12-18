@@ -72,13 +72,12 @@ def plaid(path: str, **body) -> dict:
         raise PlaidError("UNCONFIGURED")
     request = OutboundRequest(
         "https://production.plaid.com" + path,
-        data=json.dumps(body).encode(),
-        headers={
-            "Content-Type": "application/json",
-            "PLAID-CLIENT-ID": os.environ["PLAID_CLIENT_ID"],
-            "PLAID-SECRET": os.environ["PLAID_SECRET"],
-            "Plaid-Version": "2020-09-14",
-        },
+        data=json.dumps({
+            **body,
+            "client_id": os.environ["PLAID_CLIENT_ID"].strip(),
+            "secret": os.environ["PLAID_SECRET"].strip(),
+        }).encode(),
+        headers={"Content-Type": "application/json", "Plaid-Version": "2020-09-14"},
     )
     try:
         with urlopen(request, timeout=12) as response:
