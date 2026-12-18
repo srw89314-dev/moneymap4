@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Wallet, ShieldCheck, CreditCard, LineChart } from "lucide-react";
+import { Wallet, ShieldCheck, CreditCard } from "lucide-react";
 import { api, DebtSummary, EFSummary, BudgetSummary } from "@/lib/api";
 import FinancialGradeGauge from "@/components/dashboard/FinancialGradeGauge";
 import KpiCard from "@/components/dashboard/KpiCard";
 import NextBestMove from "@/components/dashboard/NextBestMove";
 import Link from "next/link";
-import NetWorthTicker from "@/components/dashboard/NetWorthTicker";
+import WealthBriefing from "@/components/dashboard/WealthBriefing";
+import WarRoom from "@/components/dashboard/WarRoom";
 
 interface NextMove {
   action: string;
@@ -23,7 +24,7 @@ function buildNextMove(
     return {
       action: `Trim $${Math.abs(budget.leftover).toLocaleString()} from your budget`,
       reason:
-        "You're allocating more than you bring home this month — pull back on Variable Expenses or Subscriptions first.",
+        "You're allocating more than you bring home this month - pull back on Variable Expenses or Subscriptions first.",
     };
   }
 
@@ -38,7 +39,7 @@ function buildNextMove(
   if (ef && ef.monthly_essential_expenses > 0 && ef.percent_funded < 100) {
     return {
       action: "Add to your Emergency Fund",
-      reason: `You're at ${Math.round(ef.percent_funded)}% of your ${ef.target_months}-month cushion — every contribution shortens the gap.`,
+      reason: `You're at ${Math.round(ef.percent_funded)}% of your ${ef.target_months}-month cushion - every contribution shortens the gap.`,
     };
   }
 
@@ -46,7 +47,7 @@ function buildNextMove(
     return {
       action: "Consider increasing your investments",
       reason:
-        "Your debt, emergency fund, and budget are all in good shape — extra cash could go to work in the market.",
+        "Your debt, emergency fund, and budget are all in good shape - extra cash could go to work in the market.",
     };
   }
 
@@ -86,7 +87,7 @@ export default function DashboardPage() {
     queryFn: () => api.getBudgetSummary(),
   });
 
-  const { data: netWorth, isFetching: netWorthFetching, refetch: refetchNetWorth } = useQuery({
+  const { data: netWorth, dataUpdatedAt, isFetching: netWorthFetching, isError: netWorthError, refetch: refetchNetWorth } = useQuery({
     queryKey: ["net-worth", "summary"],
     queryFn: api.getNetWorthSummary,
     refetchInterval: 60_000,
@@ -98,29 +99,25 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-mm-text">
-          Good morning
-        </h1>
-        <p className="text-mm-muted text-sm mt-1">
-          Here&apos;s where things stand today.
-        </p>
-      </div>
+      <WealthBriefing
+        summary={netWorth}
+        updatedAt={dataUpdatedAt}
+        fetching={netWorthFetching}
+        failed={netWorthError}
+        refresh={() => { void refetchNetWorth(); }}
+      />
 
-      <div className="space-y-2">
-        <NetWorthTicker summary={netWorth} isFetching={netWorthFetching} onRefresh={() => { void refetchNetWorth(); }} />
-        <a href="/ticker" target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-brass-soft hover:underline">Open compact desktop ticker ↗</a>
-      </div>
+      <WarRoom ef={ef} assets={netWorth?.assets ?? []} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="bg-mm-surface border border-mm-border rounded-card shadow-card flex flex-col items-center justify-center lg:col-span-1">
           <FinancialGradeGauge score={grade} label="Overall Financial Health" />
         </div>
 
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <KpiCard
             label="Monthly Cash Flow"
-            value={budget ? `$${budget.leftover.toLocaleString()}` : "—"}
+            value={budget ? `$${budget.leftover.toLocaleString()}` : "-"}
             changeLabel={
               !budget || budget.monthly_income === 0
                 ? "Set up your Budget"
@@ -138,26 +135,11 @@ export default function DashboardPage() {
             icon={Wallet}
           />
           <KpiCard
-            label="Net Worth"
-            value={
-              netWorth && (netWorth.total_assets > 0 || netWorth.total_liabilities > 0)
-                ? `$${netWorth.net_worth.toLocaleString()}`
-                : "—"
-            }
-            changeLabel={
-              netWorth && (netWorth.total_assets > 0 || netWorth.total_liabilities > 0)
-                ? "Assets minus liabilities"
-                : "Set up Net Worth"
-            }
-            trend={netWorth && netWorth.net_worth >= 0 ? "up" : "neutral"}
-            icon={LineChart}
-          />
-          <KpiCard
             label="Emergency Fund"
             value={
               ef && ef.monthly_essential_expenses > 0
                 ? `${ef.months_covered} months`
-                : "—"
+                : "-"
             }
             changeLabel={
               ef && ef.monthly_essential_expenses > 0

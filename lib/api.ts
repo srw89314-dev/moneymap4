@@ -1,3 +1,5 @@
+import { BRIEFING_KEY, SCENARIOS_KEY } from "@/lib/wealth-tools";
+
 // In production, set NEXT_PUBLIC_API_BASE to your deployed backend's URL
 // (e.g. https://moneymap-api.onrender.com/api). Falls back to local dev.
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000/api";
@@ -11,7 +13,11 @@ export const authToken = {
     if (typeof window !== "undefined") localStorage.setItem(TOKEN_KEY, token);
   },
   clear: (): void => {
-    if (typeof window !== "undefined") localStorage.removeItem(TOKEN_KEY);
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(BRIEFING_KEY);
+      localStorage.removeItem(SCENARIOS_KEY);
+    }
   },
 };
 

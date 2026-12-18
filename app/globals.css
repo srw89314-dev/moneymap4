@@ -12,6 +12,23 @@ body {
   border-color: #1e2536;
 }
 
+.wealth-briefing-reveal {
+  animation: wealth-briefing-reveal 780ms ease-out both;
+}
+
+@keyframes wealth-briefing-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
 /* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
