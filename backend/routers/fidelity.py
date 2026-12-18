@@ -6,6 +6,7 @@ import hmac
 import json
 import math
 import os
+import re
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
 from urllib.request import Request as OutboundRequest, urlopen
@@ -53,8 +54,9 @@ class ExchangeRequest(BaseModel):
 
 
 class PlaidError(Exception):
-    def __init__(self, code: str):
+    def __init__(self, code: str, field: str | None = None):
         self.code = code
+        self.field = field
 
 
 def ready() -> bool:
@@ -83,10 +85,15 @@ def plaid(path: str, **body) -> dict:
             return json.load(response)
     except HTTPError as exc:
         try:
-            code = json.load(exc).get("error_code", "UNAVAILABLE")
+            result = json.load(exc)
+            code = result.get("error_code", "UNAVAILABLE")
+            known_fields = r"\b(redirect_uri|webhook|client_name|client_user_id|country_codes|products|language|client_id|secret|user)\b"
+            match = re.search(known_fields, str(result.get("error_message", "")), re.IGNORECASE)
+            field = match.group(1).lower() if match else None
         except (ValueError, OSError):
             code = "UNAVAILABLE"
-        raise PlaidError(code) from None
+            field = None
+        raise PlaidError(code, field) from None
     except (URLError, TimeoutError, ValueError):
         raise PlaidError("UNAVAILABLE") from None
 
@@ -185,7 +192,8 @@ def create_link_token(db: Session = Depends(get_db)):
         code = exc.code
         if not isinstance(code, str) or not code.isascii() or not code.replace("_", "").isalnum() or len(code) > 60:
             code = "UNAVAILABLE"
-        raise HTTPException(502, f"Plaid could not start the connection ({code}).") from None
+        detail = f"{code}: {exc.field}" if exc.field else code
+        raise HTTPException(502, f"Plaid could not start the connection ({detail}).") from None
     return {"link_token": response["link_token"], "update_mode": connection is not None}
 
 
