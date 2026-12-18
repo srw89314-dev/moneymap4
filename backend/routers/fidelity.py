@@ -181,8 +181,11 @@ def create_link_token(db: Session = Depends(get_db)):
             webhook=os.environ["RENDER_EXTERNAL_URL"].rstrip("/") + WEBHOOK_PATH,
             **product,
         )
-    except PlaidError:
-        raise HTTPException(502, "Plaid could not start the connection.") from None
+    except PlaidError as exc:
+        code = exc.code
+        if not isinstance(code, str) or not code.isascii() or not code.replace("_", "").isalnum() or len(code) > 60:
+            code = "UNAVAILABLE"
+        raise HTTPException(502, f"Plaid could not start the connection ({code}).") from None
     return {"link_token": response["link_token"], "update_mode": connection is not None}
 
 
