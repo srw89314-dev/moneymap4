@@ -24,6 +24,7 @@ from routers import (
     investments,
     retirement,
     export,
+    fidelity,
     auth as auth_router,
 )
 
@@ -33,19 +34,19 @@ run_schema_migrations(engine)
 app = FastAPI(title="MoneyMap API", version="0.1.0")
 
 # Endpoints that don't require a valid auth token
-_PUBLIC_PATHS = {"/api/health", "/api/auth/login"}
+_PUBLIC_PATHS = {"/api/health", "/api/auth/login", fidelity.WEBHOOK_PATH}
 
 
 @app.middleware("http")
 async def require_auth(request: Request, call_next):
-    # Preflight (OPTIONS) requests never carry the Authorization header —
-    # browsers deliberately strip custom headers off them — so they must
+    # Preflight (OPTIONS) requests never carry the Authorization header -
+    # browsers deliberately strip custom headers off them - so they must
     # always be let through untouched. This used to be the real bug: every
     # authenticated request's preflight got rejected here with a 401
     # *before* the CORS middleware below ever got a chance to run, so the
     # browser never saw an Access-Control-Allow-Origin header on that 401
     # and reported the whole thing as a generic "CORS policy" / "failed to
-    # fetch" error — for every endpoint except login, which is public.
+    # fetch" error - for every endpoint except login, which is public.
     if request.method == "OPTIONS":
         return await call_next(request)
 
@@ -63,11 +64,11 @@ async def require_auth(request: Request, call_next):
 
 # CORS middleware is registered AFTER require_auth above, on purpose:
 # Starlette makes whichever middleware is added *last* the outermost layer,
-# so it needs to wrap require_auth (not sit inside it) — that's what
+# so it needs to wrap require_auth (not sit inside it) - that's what
 # guarantees every response, including a 401 from require_auth, gets a
 # proper Access-Control-Allow-Origin header attached before it reaches the
 # browser. When this was registered first (as it originally was), it ended
-# up *inside* require_auth instead and never got the chance — the same
+# up *inside* require_auth instead and never got the chance - the same
 # underlying bug the OPTIONS bypass above fixes, belt-and-suspenders.
 #
 # In production, set FRONTEND_URL to your deployed frontend's real URL.
@@ -93,6 +94,7 @@ app.include_router(calendar.router)
 app.include_router(investments.router)
 app.include_router(retirement.router)
 app.include_router(export.router)
+app.include_router(fidelity.router)
 
 
 @app.get("/api/health")

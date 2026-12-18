@@ -16,7 +16,7 @@ export const authToken = {
 };
 
 // Every API call goes through this instead of calling fetch() directly, so
-// the login token is automatically attached — and a 401 (bad/expired token)
+// the login token is automatically attached - and a 401 (bad/expired token)
 // clears the stored token and bounces to the login screen in one place
 // instead of needing that logic repeated at every call site.
 function sleep(ms: number): Promise<void> {
@@ -51,7 +51,7 @@ async function apiFetch(url: string, options: RequestInit = {}): Promise<Respons
       break;
     } catch (err) {
       // fetch() only throws for a network-level failure (DNS, connection
-      // refused/dropped, CORS block) — never for a normal HTTP error status.
+      // refused/dropped, CORS block) - never for a normal HTTP error status.
       if (attempt >= WAKE_RETRY_DELAYS_MS.length) {
         throw err;
       }
@@ -405,7 +405,28 @@ export interface RetirementSummary {
   growth_timeline: RetirementGrowthPoint[];
 }
 
+export interface FidelityStatus {
+  available: boolean;
+  connected: boolean;
+  last_sync: string | null;
+  skipped_accounts: number;
+  needs_attention: boolean;
+}
+
 export const api = {
+  getFidelityStatus: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/fidelity/status`).then((r) => handle(r)),
+  createFidelityLink: (): Promise<{ link_token: string; update_mode: boolean }> =>
+    apiFetch(`${API_BASE}/fidelity/link-token`, { method: "POST" }).then((r) => handle(r)),
+  connectFidelity: (publicToken: string): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/fidelity/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ public_token: publicToken }),
+    }).then((r) => handle(r)),
+  syncFidelity: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/fidelity/sync`, { method: "POST" }).then((r) => handle(r)),
+
   login: (password: string): Promise<{ token: string }> =>
     fetch(`${API_BASE}/auth/login`, {
       method: "POST",
@@ -776,7 +797,7 @@ export const api = {
 
   // Downloads a full backup (every table, one CSV each, zipped) and saves
   // it through the browser like any other file download. Not JSON, so this
-  // doesn't go through handle() — the response body is the zip itself.
+  // doesn't go through handle() - the response body is the zip itself.
   downloadBackup: async (): Promise<void> => {
     const res = await apiFetch(`${API_BASE}/export`);
     if (!res.ok) {

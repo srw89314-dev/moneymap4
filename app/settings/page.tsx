@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download, Check, DatabaseBackup, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
+import FidelityConnection from "@/components/settings/FidelityConnection";
 
 export default function SettingsPage() {
   const [status, setStatus] = useState<"idle" | "downloading" | "done" | "error">("idle");
@@ -32,6 +33,8 @@ export default function SettingsPage() {
         </p>
       </div>
 
+      <FidelityConnection />
+
       <div className="bg-mm-surface border border-mm-border rounded-card p-5 shadow-card">
         <div className="flex items-start gap-3 mb-4">
           <div className="w-10 h-10 rounded-lg bg-brass/10 flex items-center justify-center shrink-0">
@@ -43,7 +46,7 @@ export default function SettingsPage() {
             </p>
             <p className="text-mm-muted text-sm mt-0.5">
               Every debt, goal, transaction, and setting in MoneyMap, exported
-              as a zip of CSV files — one per module. Opens in Excel, Google
+              as a zip of CSV files - one per module. Opens in Excel, Google
               Sheets, or Numbers. This never changes anything in the app; it's
               a read-only snapshot.
             </p>
@@ -63,7 +66,7 @@ export default function SettingsPage() {
           className="flex items-center gap-1.5 bg-brass text-mm-bg font-medium text-sm px-4 py-2 rounded-lg hover:bg-brass-soft transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {status === "downloading" ? (
-            "Preparing download…"
+            "Preparing download."
           ) : status === "done" ? (
             <>
               <Check size={16} /> Downloaded
@@ -76,7 +79,7 @@ export default function SettingsPage() {
         </button>
 
         <p className="text-mm-faint text-xs mt-3">
-          Worth doing every so often, and definitely before any big change —
+          Worth doing every so often, and definitely before any big change -
           there's no automatic backup of your data yet.
         </p>
       </div>
