@@ -22,6 +22,10 @@ const connections = {
     label: "Chase", id: "ins_56", description: "Connect your checking and savings balances. MoneyMap saves balances only.",
     status: api.getChaseStatus, start: api.createChaseLink, connect: api.connectChase, sync: api.syncChase,
   },
+  "climate-first": {
+    label: "Climate First", id: "ins_132411", description: "Connect the personal emergency fund balance to Net Worth and the War Room.",
+    status: api.getClimateFirstStatus, start: api.createClimateFirstLink, connect: api.connectClimateFirst, sync: api.syncClimateFirst,
+  },
 };
 
 function linkSdk() {

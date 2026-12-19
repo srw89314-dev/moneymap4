@@ -40,6 +40,7 @@ export default function SettingsPage() {
       {sdkFailed && <p role="alert" className="text-sm text-negative">Plaid could not load. Reload Settings to try again.</p>}
       <BankConnection bank="fidelity" sdkReady={sdkReady} />
       <BankConnection bank="chase" sdkReady={sdkReady} />
+      <BankConnection bank="climate-first" sdkReady={sdkReady} />
 
       <div className="bg-mm-surface border border-mm-border rounded-card p-5 shadow-card">
         <div className="flex items-start gap-3 mb-4">

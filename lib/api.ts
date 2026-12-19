@@ -420,6 +420,19 @@ export interface FidelityStatus {
 }
 
 export const api = {
+  getClimateFirstStatus: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/climate-first/status`).then((r) => handle(r)),
+  createClimateFirstLink: (): Promise<{ link_token: string; update_mode: boolean }> =>
+    apiFetch(`${API_BASE}/climate-first/link-token`, { method: "POST" }).then((r) => handle(r)),
+  connectClimateFirst: (publicToken: string): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/climate-first/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ public_token: publicToken }),
+    }).then((r) => handle(r)),
+  syncClimateFirst: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/climate-first/sync`, { method: "POST" }).then((r) => handle(r)),
+
   getChaseStatus: (): Promise<FidelityStatus> =>
     apiFetch(`${API_BASE}/chase/status`).then((r) => handle(r)),
   createChaseLink: (): Promise<{ link_token: string; update_mode: boolean }> =>
