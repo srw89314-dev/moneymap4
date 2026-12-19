@@ -420,6 +420,19 @@ export interface FidelityStatus {
 }
 
 export const api = {
+  getChaseStatus: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/chase/status`).then((r) => handle(r)),
+  createChaseLink: (): Promise<{ link_token: string; update_mode: boolean }> =>
+    apiFetch(`${API_BASE}/chase/link-token`, { method: "POST" }).then((r) => handle(r)),
+  connectChase: (publicToken: string): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/chase/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ public_token: publicToken }),
+    }).then((r) => handle(r)),
+  syncChase: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/chase/sync`, { method: "POST" }).then((r) => handle(r)),
+
   getFidelityStatus: (): Promise<FidelityStatus> =>
     apiFetch(`${API_BASE}/fidelity/status`).then((r) => handle(r)),
   createFidelityLink: (): Promise<{ link_token: string; update_mode: boolean }> =>

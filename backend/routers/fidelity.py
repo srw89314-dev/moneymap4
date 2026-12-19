@@ -252,7 +252,7 @@ def sync(db: Session = Depends(get_db)):
     return status(connection)
 
 
-def process_webhook(body: bytes, signature: str) -> None:
+def verify_webhook(body: bytes, signature: str) -> dict:
     try:
         key_id = jwt.get_unverified_header(signature)["kid"]
         key = plaid("/webhook_verification_key/get", key_id=key_id)["key"]
@@ -265,11 +265,17 @@ def process_webhook(body: bytes, signature: str) -> None:
         ):
             raise ValueError
         event = json.loads(body)
+        if not isinstance(event, dict):
+            raise ValueError
     except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         raise HTTPException(401, "Invalid Plaid notification.") from None
     except PlaidError:
         raise HTTPException(503, "Plaid verification is temporarily unavailable.") from None
+    return event
 
+
+def process_webhook(body: bytes, signature: str) -> None:
+    event = verify_webhook(body, signature)
     with SessionLocal() as db:
         connection = current_connection(db, lock=True)
         if not connection or event.get("item_id") != connection.item_id:
@@ -288,13 +294,18 @@ def process_webhook(body: bytes, signature: str) -> None:
                 raise HTTPException(503, "Fidelity balances are temporarily unavailable.") from None
 
 
-@router.post("/webhook")
-async def webhook(request: Request):
+async def webhook_payload(request: Request) -> tuple[bytes, str]:
     signature = request.headers.get("Plaid-Verification")
     if not signature or len(signature) > 4096:
         raise HTTPException(401, "Missing or invalid Plaid notification signature.")
     body = await request.body()
     if len(body) > 65536:
         raise HTTPException(413, "Notification is too large.")
+    return body, signature
+
+
+@router.post("/webhook")
+async def webhook(request: Request):
+    body, signature = await webhook_payload(request)
     await run_in_threadpool(process_webhook, body, signature)
     return {"received": True}

@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Script from "next/script";
 import { Download, Check, DatabaseBackup, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
-import FidelityConnection from "@/components/settings/FidelityConnection";
+import BankConnection from "@/components/settings/FidelityConnection";
 
 export default function SettingsPage() {
   const [status, setStatus] = useState<"idle" | "downloading" | "done" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [sdkReady, setSdkReady] = useState(false);
+  const [sdkFailed, setSdkFailed] = useState(false);
 
   const handleDownload = async () => {
     setStatus("downloading");
@@ -33,7 +36,10 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <FidelityConnection />
+      <Script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js" onReady={() => setSdkReady(true)} onError={() => setSdkFailed(true)} />
+      {sdkFailed && <p role="alert" className="text-sm text-negative">Plaid could not load. Reload Settings to try again.</p>}
+      <BankConnection bank="fidelity" sdkReady={sdkReady} />
+      <BankConnection bank="chase" sdkReady={sdkReady} />
 
       <div className="bg-mm-surface border border-mm-border rounded-card p-5 shadow-card">
         <div className="flex items-start gap-3 mb-4">

@@ -25,6 +25,7 @@ from routers import (
     retirement,
     export,
     fidelity,
+    chase,
     auth as auth_router,
 )
 
@@ -34,7 +35,7 @@ run_schema_migrations(engine)
 app = FastAPI(title="MoneyMap API", version="0.1.0")
 
 # Endpoints that don't require a valid auth token
-_PUBLIC_PATHS = {"/api/health", "/api/auth/login", fidelity.WEBHOOK_PATH}
+_PUBLIC_PATHS = {"/api/health", "/api/auth/login", fidelity.WEBHOOK_PATH, chase.WEBHOOK_PATH}
 
 
 @app.middleware("http")
@@ -95,6 +96,7 @@ app.include_router(investments.router)
 app.include_router(retirement.router)
 app.include_router(export.router)
 app.include_router(fidelity.router)
+app.include_router(chase.router)
 
 
 @app.get("/api/health")
