@@ -110,10 +110,17 @@ export interface DebtSummary {
   avalanche: PayoffPlan;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.detail || `Request failed (${res.status})`);
+    throw new ApiError(body.detail || `Request failed (${res.status})`, res.status);
   }
   return res.json();
 }

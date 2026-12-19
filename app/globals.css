@@ -13,19 +13,59 @@ body {
 }
 
 .wealth-briefing-reveal {
-  animation: wealth-briefing-reveal 780ms ease-out both;
+  animation: wealth-briefing-reveal 280ms ease-out both;
+}
+
+.private-briefing-scanner {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #f3d785 30%, #8b6d37 75%, transparent);
+  box-shadow: 0 0 14px #d6b56e6b;
+}
+
+.private-briefing-opening {
+  background-color: #070b12;
+}
+
+.private-briefing-opening .private-briefing-scanner {
+  animation: briefing-scan 2.4s cubic-bezier(0.38, 0, 0.3, 1) infinite;
+}
+
+.private-briefing-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(#a7c5c514 1px, transparent 1px),
+    linear-gradient(90deg, #a7c5c514 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at 80% 50%, #000, transparent 75%);
+  animation: briefing-grid 750ms 560ms ease-out both;
+}
+
+@keyframes briefing-scan {
+  0% { transform: translateX(-75%); opacity: 0.35; }
+  58% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(75%); opacity: 0.35; }
+}
+
+@keyframes briefing-grid {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes wealth-briefing-reveal {
   from {
-    opacity: 0;
-    transform: translateY(0.35rem);
-    filter: blur(5px);
+    opacity: 0.7;
+    transform: translateY(0.2rem);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0);
   }
 }
 

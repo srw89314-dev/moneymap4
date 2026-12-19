@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Wallet, ShieldCheck, CreditCard } from "lucide-react";
-import { api, DebtSummary, EFSummary, BudgetSummary } from "@/lib/api";
+import { api, ApiError, DebtSummary, EFSummary, BudgetSummary } from "@/lib/api";
+import { netWorthSummaryQuery } from "@/lib/net-worth-query";
 import FinancialGradeGauge from "@/components/dashboard/FinancialGradeGauge";
 import KpiCard from "@/components/dashboard/KpiCard";
 import NextBestMove from "@/components/dashboard/NextBestMove";
@@ -72,28 +73,35 @@ function buildFinancialGrade(
 }
 
 export default function DashboardPage() {
-  const { data: debt, isLoading: debtLoading } = useQuery({
+  const { data: debt, isPending: debtLoading, error: debtError, refetch: refetchDebt } = useQuery({
     queryKey: ["debts", "summary", 200],
     queryFn: () => api.getSummary(200),
   });
 
-  const { data: ef, isLoading: efLoading } = useQuery({
+  const { data: ef, isPending: efLoading, isError: efError, refetch: refetchEf } = useQuery({
     queryKey: ["emergency-fund", "summary"],
     queryFn: api.getEmergencyFundSummary,
   });
 
-  const { data: budget, isLoading: budgetLoading } = useQuery({
+  const { data: budget, isPending: budgetLoading, isError: budgetError, refetch: refetchBudget } = useQuery({
     queryKey: ["budget", "summary"],
     queryFn: () => api.getBudgetSummary(),
   });
 
   const { data: netWorth, dataUpdatedAt, isFetching: netWorthFetching, isError: netWorthError, refetch: refetchNetWorth } = useQuery({
-    queryKey: ["net-worth", "summary"],
-    queryFn: api.getNetWorthSummary,
+    ...netWorthSummaryQuery,
     refetchInterval: 60_000,
   });
 
   const loading = debtLoading || efLoading || budgetLoading;
+  const noDebts = debtError instanceof ApiError && debtError.status === 404;
+  const failed = (!!debtError && !noDebts) || efError || budgetError;
+  const hasData = !!(debt || ef?.monthly_essential_expenses || budget?.monthly_income);
+  const retryDetails = () => {
+    if (debtError && !noDebts) void refetchDebt();
+    if (efError) void refetchEf();
+    if (budgetError) void refetchBudget();
+  };
   const grade = buildFinancialGrade(debt, ef, budget);
   const nextMove = buildNextMove(debt, ef, budget);
 
@@ -104,62 +112,73 @@ export default function DashboardPage() {
         updatedAt={dataUpdatedAt}
         fetching={netWorthFetching}
         failed={netWorthError}
+        warRoomReady={!!netWorth && !!ef}
         refresh={() => { void refetchNetWorth(); }}
       />
 
-      <WarRoom ef={ef} assets={netWorth?.assets ?? []} />
+      {netWorth && ef && <WarRoom ef={ef} assets={netWorth.assets} />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-mm-surface border border-mm-border rounded-card shadow-card flex flex-col items-center justify-center lg:col-span-1">
-          <FinancialGradeGauge score={grade} label="Overall Financial Health" />
+      {loading ? (
+        netWorth && <p role="status" className="px-2 py-3 text-sm text-mm-muted">Loading your budget, debt and emergency fund.</p>
+      ) : failed ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-mm-border bg-mm-surface p-5">
+          <p role="status" className="text-sm text-mm-text">Some dashboard details are unavailable.</p>
+          <button type="button" onClick={retryDetails} className="text-sm font-semibold text-brass-soft hover:underline">Retry dashboard details</button>
         </div>
+      ) : hasData ? (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="bg-mm-surface border border-mm-border rounded-card shadow-card flex flex-col items-center justify-center lg:col-span-1">
+              <FinancialGradeGauge score={grade} label="Overall Financial Health" />
+            </div>
 
-        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <KpiCard
-            label="Monthly Cash Flow"
-            value={budget ? `$${budget.leftover.toLocaleString()}` : "-"}
-            changeLabel={
-              !budget || budget.monthly_income === 0
-                ? "Set up your Budget"
-                : budget.leftover < 0
-                ? "Over budget"
-                : "Unallocated"
-            }
-            trend={
-              !budget || budget.monthly_income === 0
-                ? "neutral"
-                : budget.leftover < 0
-                ? "down"
-                : "up"
-            }
-            icon={Wallet}
-          />
-          <KpiCard
-            label="Emergency Fund"
-            value={
-              ef && ef.monthly_essential_expenses > 0
-                ? `${ef.months_covered} months`
-                : "-"
-            }
-            changeLabel={
-              ef && ef.monthly_essential_expenses > 0
-                ? `Target: ${ef.target_months} months`
-                : "Not set up yet"
-            }
-            trend="neutral"
-            icon={ShieldCheck}
-          />
-          <KpiCard
-            label="Debt Remaining"
-            value={debt ? `$${debt.total_balance.toLocaleString()}` : "$0"}
-            changeLabel={debt ? `${debt.average_interest_rate}% avg APR` : "No debts on file"}
-            trend={debt ? "down" : "neutral"}
-            icon={CreditCard}
-          />
-        </div>
-      </div>
-
-      {!loading && !debt && !ef?.monthly_essential_expenses && !budget?.monthly_income ? (
+            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <KpiCard
+                label="Monthly Cash Flow"
+                value={budget ? `$${budget.leftover.toLocaleString()}` : "-"}
+                changeLabel={
+                  !budget || budget.monthly_income === 0
+                    ? "Set up your Budget"
+                    : budget.leftover < 0
+                    ? "Over budget"
+                    : "Unallocated"
+                }
+                trend={
+                  !budget || budget.monthly_income === 0
+                    ? "neutral"
+                    : budget.leftover < 0
+                    ? "down"
+                    : "up"
+                }
+                icon={Wallet}
+              />
+              <KpiCard
+                label="Emergency Fund"
+                value={
+                  ef && ef.monthly_essential_expenses > 0
+                    ? `${ef.months_covered} months`
+                    : "-"
+                }
+                changeLabel={
+                  ef && ef.monthly_essential_expenses > 0
+                    ? `Target: ${ef.target_months} months`
+                    : "Not set up yet"
+                }
+                trend="neutral"
+                icon={ShieldCheck}
+              />
+              <KpiCard
+                label="Debt Remaining"
+                value={debt ? `$${debt.total_balance.toLocaleString()}` : "$0"}
+                changeLabel={debt ? `${debt.average_interest_rate}% avg APR` : "No debts on file"}
+                trend={debt ? "down" : "neutral"}
+                icon={CreditCard}
+              />
+            </div>
+          </div>
+          <NextBestMove action={nextMove.action} reason={nextMove.reason} />
+        </>
+      ) : (
         <div className="bg-mm-surface border border-mm-border rounded-card p-8 text-center">
           <p className="text-mm-text font-medium mb-1">
             Let&apos;s get your dashboard live
@@ -177,8 +196,6 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
-      ) : (
-        <NextBestMove action={nextMove.action} reason={nextMove.reason} />
       )}
     </div>
   );

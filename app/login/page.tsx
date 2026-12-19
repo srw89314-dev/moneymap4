@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { api, authToken } from "@/lib/api";
+import { netWorthSummaryQuery } from "@/lib/net-worth-query";
 
 export default function LoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -18,6 +21,7 @@ export default function LoginPage() {
     try {
       const { token } = await api.login(password);
       authToken.set(token);
+      void queryClient.prefetchQuery(netWorthSummaryQuery);
       router.push("/");
     } catch {
       setError("Incorrect password.");
