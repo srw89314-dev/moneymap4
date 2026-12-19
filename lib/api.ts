@@ -420,6 +420,19 @@ export interface FidelityStatus {
 }
 
 export const api = {
+  getFifthThirdStatus: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/fifth-third/status`).then((r) => handle(r)),
+  createFifthThirdLink: (): Promise<{ link_token: string; update_mode: boolean }> =>
+    apiFetch(`${API_BASE}/fifth-third/link-token`, { method: "POST" }).then((r) => handle(r)),
+  connectFifthThird: (publicToken: string): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/fifth-third/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ public_token: publicToken }),
+    }).then((r) => handle(r)),
+  syncFifthThird: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/fifth-third/sync`, { method: "POST" }).then((r) => handle(r)),
+
   getClimateFirstStatus: (): Promise<FidelityStatus> =>
     apiFetch(`${API_BASE}/climate-first/status`).then((r) => handle(r)),
   createClimateFirstLink: (): Promise<{ link_token: string; update_mode: boolean }> =>

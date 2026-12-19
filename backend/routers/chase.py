@@ -19,11 +19,13 @@ from routers.fidelity import ExchangeRequest, PlaidError, plaid, ready, status, 
 router = APIRouter(prefix="/api/{bank}", tags=["cash connections"])
 WEBHOOK_PATH = "/api/chase/webhook"
 CLIMATE_WEBHOOK_PATH = "/api/climate-first/webhook"
+FIFTH_THIRD_WEBHOOK_PATH = "/api/fifth-third/webhook"
 
 
 class Bank(str, Enum):
     chase = "chase"
     climate_first = "climate-first"
+    fifth_third = "fifth-third"
 
 
 class CashBank(NamedTuple):
@@ -40,6 +42,9 @@ BANKS = {
     }),
     Bank.climate_first: CashBank(2, "ins_132411", "Climate First", {
         "savings": ("Climate First Emergency Fund", "Climate First Bank Emergency Fund"),
+    }),
+    Bank.fifth_third: CashBank(3, "ins_26", "Fifth Third", {
+        "checking": ("Fifth Third Momentum Checking", "Fifth Third Checking"),
     }),
 }
 

@@ -37,7 +37,7 @@ app = FastAPI(title="MoneyMap API", version="0.1.0")
 # Endpoints that don't require a valid auth token
 _PUBLIC_PATHS = {
     "/api/health", "/api/auth/login", fidelity.WEBHOOK_PATH,
-    chase.WEBHOOK_PATH, chase.CLIMATE_WEBHOOK_PATH,
+    chase.WEBHOOK_PATH, chase.CLIMATE_WEBHOOK_PATH, chase.FIFTH_THIRD_WEBHOOK_PATH,
 }
 
 

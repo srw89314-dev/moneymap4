@@ -26,6 +26,10 @@ const connections = {
     label: "Climate First", id: "ins_132411", description: "Connect the personal emergency fund balance to Net Worth and the War Room.",
     status: api.getClimateFirstStatus, start: api.createClimateFirstLink, connect: api.connectClimateFirst, sync: api.syncClimateFirst,
   },
+  "fifth-third": {
+    label: "Fifth Third", id: "ins_26", description: "Connect your Fifth Third checking balance to Net Worth and the ticker.",
+    status: api.getFifthThirdStatus, start: api.createFifthThirdLink, connect: api.connectFifthThird, sync: api.syncFifthThird,
+  },
 };
 
 function linkSdk() {
