@@ -42,6 +42,7 @@ export default function SettingsPage() {
       <BankConnection bank="chase" sdkReady={sdkReady} />
       <BankConnection bank="climate-first" sdkReady={sdkReady} />
       <BankConnection bank="fifth-third" sdkReady={sdkReady} />
+      <BankConnection bank="capital-one" sdkReady={sdkReady} />
 
       <div className="bg-mm-surface border border-mm-border rounded-card p-5 shadow-card">
         <div className="flex items-start gap-3 mb-4">

@@ -420,6 +420,21 @@ export interface FidelityStatus {
 }
 
 export const api = {
+  getCapitalOneStatus: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/capital-one/status`).then((r) => handle(r)),
+  createCapitalOneLink: (): Promise<{ link_token: string; update_mode: boolean }> =>
+    apiFetch(`${API_BASE}/capital-one/link-token`, { method: "POST" }).then((r) => handle(r)),
+  connectCapitalOne: (publicToken: string): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/capital-one/exchange`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ public_token: publicToken }),
+    }).then((r) => handle(r)),
+  syncCapitalOne: (): Promise<FidelityStatus> =>
+    apiFetch(`${API_BASE}/capital-one/sync`, { method: "POST" }).then((r) => handle(r)),
+  listCapitalOneCards: (): Promise<{ name: string; balance: number; debt_id: number | null }[]> =>
+    apiFetch(`${API_BASE}/capital-one/cards`).then((r) => handle(r)),
+
   getFifthThirdStatus: (): Promise<FidelityStatus> =>
     apiFetch(`${API_BASE}/fifth-third/status`).then((r) => handle(r)),
   createFifthThirdLink: (): Promise<{ link_token: string; update_mode: boolean }> =>

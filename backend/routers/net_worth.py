@@ -5,6 +5,7 @@ from datetime import date as date_type
 from database import get_db
 import models
 import schemas
+from routers.capital_one import additional_card_debts
 
 router = APIRouter(prefix="/api/net-worth", tags=["net-worth"])
 
@@ -13,6 +14,7 @@ router = APIRouter(prefix="/api/net-worth", tags=["net-worth"])
 def get_summary(db: Session = Depends(get_db)):
     assets = db.query(models.Asset).all()
     debts = db.query(models.Debt).all()
+    linked_cards = additional_card_debts(db)
     snapshots = (
         db.query(models.NetWorthSnapshot)
         .order_by(models.NetWorthSnapshot.snapshot_date.asc())
@@ -20,12 +22,13 @@ def get_summary(db: Session = Depends(get_db)):
     )
 
     total_assets = round(sum(a.value for a in assets), 2)
-    total_liabilities = round(sum(d.balance for d in debts), 2)
+    total_liabilities = round(sum(d.balance for d in [*debts, *linked_cards]), 2)
     net_worth = round(total_assets - total_liabilities, 2)
 
     liabilities = [
         schemas.LiabilityOut(id=d.id, name=d.name, balance=d.balance) for d in debts
     ]
+    liabilities.extend(schemas.LiabilityOut(id=-card.id, name=card.name, balance=card.balance) for card in linked_cards)
 
     return {
         "total_assets": total_assets,
@@ -73,7 +76,7 @@ def log_snapshot(db: Session = Depends(get_db)):
     assets = db.query(models.Asset).all()
     debts = db.query(models.Debt).all()
     total_assets = round(sum(a.value for a in assets), 2)
-    total_liabilities = round(sum(d.balance for d in debts), 2)
+    total_liabilities = round(sum(d.balance for d in [*debts, *additional_card_debts(db)]), 2)
     net_worth = round(total_assets - total_liabilities, 2)
 
     snapshot = models.NetWorthSnapshot(

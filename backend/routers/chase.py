@@ -14,18 +14,21 @@ from starlette.concurrency import run_in_threadpool
 
 from database import Base, SessionLocal, get_db
 from models import Asset
+from routers.capital_one import CapitalOneCard, apply_card_balances
 from routers.fidelity import ExchangeRequest, PlaidError, plaid, ready, status, token_cipher, verify_webhook, webhook_payload
 
 router = APIRouter(prefix="/api/{bank}", tags=["cash connections"])
 WEBHOOK_PATH = "/api/chase/webhook"
 CLIMATE_WEBHOOK_PATH = "/api/climate-first/webhook"
 FIFTH_THIRD_WEBHOOK_PATH = "/api/fifth-third/webhook"
+CAPITAL_ONE_WEBHOOK_PATH = "/api/capital-one/webhook"
 
 
 class Bank(str, Enum):
     chase = "chase"
     climate_first = "climate-first"
     fifth_third = "fifth-third"
+    capital_one = "capital-one"
 
 
 class CashBank(NamedTuple):
@@ -46,6 +49,7 @@ BANKS = {
     Bank.fifth_third: CashBank(3, "ins_26", "Fifth Third", {
         "checking": ("Fifth Third Momentum Checking", "Fifth Third Checking"),
     }),
+    Bank.capital_one: CashBank(4, "ins_128026", "Capital One", {}),
 }
 
 
@@ -153,13 +157,26 @@ def refresh(db: Session, connection: ChaseConnection, bank: Bank):
             if exc.code != "PRODUCT_NOT_READY":
                 raise
     accounts = plaid("/accounts/get", access_token=token)["accounts"]
-    apply_balances(db, connection, accounts, bank)
+    if bank == Bank.capital_one:
+        apply_card_balances(db, connection, accounts)
+    else:
+        apply_balances(db, connection, accounts, bank)
     db.commit()
 
 
 @router.get("/status")
 def get_status(bank: Bank, db: Session = Depends(get_db)):
     return status(connection_for(db, bank))
+
+
+@router.get("/cards")
+def get_cards(bank: Bank, db: Session = Depends(get_db)):
+    if bank != Bank.capital_one:
+        raise HTTPException(404, "No linked cards for this bank.")
+    return [
+        {"name": card.name, "balance": card.balance, "debt_id": card.debt_id}
+        for card in db.query(CapitalOneCard).order_by(CapitalOneCard.name).all()
+    ]
 
 
 @router.post("/link-token")
@@ -170,12 +187,17 @@ def create_link_token(bank: Bank, db: Session = Depends(get_db)):
     if not ready():
         raise HTTPException(503, f"{BANKS[bank].label} is not configured.")
     try:
+        filters = (
+            {"credit": {"account_subtypes": ["credit card"]}}
+            if bank == Bank.capital_one else
+            {"depository": {"account_subtypes": list(BANKS[bank].asset_names)}}
+        )
         options = (
             {"access_token": token_cipher().decrypt(connection.encrypted_token.encode()).decode()}
             if connection else {
                 "products": ["transactions"],
                 "transactions": {"days_requested": 30},
-                "account_filters": {"depository": {"account_subtypes": list(BANKS[bank].asset_names)}},
+                "account_filters": filters,
             }
         )
         result = plaid(

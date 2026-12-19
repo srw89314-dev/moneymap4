@@ -30,6 +30,10 @@ const connections = {
     label: "Fifth Third", id: "ins_26", description: "Connect your Fifth Third checking balance to Net Worth and the ticker.",
     status: api.getFifthThirdStatus, start: api.createFifthThirdLink, connect: api.connectFifthThird, sync: api.syncFifthThird,
   },
+  "capital-one": {
+    label: "Capital One", id: "ins_128026", description: "Connect your credit card balances, including cards paid in full.",
+    status: api.getCapitalOneStatus, start: api.createCapitalOneLink, connect: api.connectCapitalOne, sync: api.syncCapitalOne,
+  },
 };
 
 function linkSdk() {
@@ -49,6 +53,10 @@ export default function BankConnection({ bank, sdkReady }: { bank: keyof typeof 
   const acceptStatus = useCallback((value: FidelityStatus) => {
     queryClient.setQueryData([bank, "status"], value);
     void queryClient.invalidateQueries({ queryKey: ["net-worth"] });
+    if (bank === "capital-one") {
+      void queryClient.invalidateQueries({ queryKey: ["debts"] });
+      void queryClient.invalidateQueries({ queryKey: ["capital-one", "cards"] });
+    }
   }, [bank, queryClient]);
 
   const openLink = useCallback((token: string, updateMode: boolean, redirect?: string) => {

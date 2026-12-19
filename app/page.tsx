@@ -28,7 +28,7 @@ function buildNextMove(
     };
   }
 
-  if (debt) {
+  if (debt?.avalanche.payoff_order.length) {
     const plan = debt.avalanche;
     return {
       action: `Put extra toward ${plan.payoff_order[0]}`,

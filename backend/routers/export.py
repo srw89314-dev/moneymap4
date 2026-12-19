@@ -1,5 +1,5 @@
 """
-Full-data backup export. Read-only — never modifies anything.
+Full-data backup export. Read-only - never modifies anything.
 
 Downloads every table as a zip of CSV files (one file per module), so the
 user always has a portable, human-readable copy of everything in MoneyMap
@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 
 from database import SessionLocal
 import models
+from routers.capital_one import CapitalOneCard
 
 router = APIRouter(prefix="/api/export", tags=["export"])
 
@@ -63,6 +64,8 @@ def export_all_data():
                 columns = _columns(model)
                 rows = db.query(model).all()
                 zf.writestr(f"{filename}.csv", _rows_to_csv(rows, columns))
+            linked_cards = db.query(CapitalOneCard).all()
+            zf.writestr("capital_one_balances.csv", _rows_to_csv(linked_cards, ["name", "balance"]))
     finally:
         db.close()
 

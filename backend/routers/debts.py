@@ -5,6 +5,7 @@ from database import get_db
 import models
 import schemas
 from calculations import build_payoff_plan, debt_freedom_score
+from routers.capital_one import additional_card_debts, card_for_debt_name
 
 router = APIRouter(prefix="/api/debts", tags=["debts"])
 
@@ -16,8 +17,15 @@ def list_debts(db: Session = Depends(get_db)):
 
 @router.post("", response_model=schemas.DebtOut, status_code=201)
 def create_debt(debt: schemas.DebtCreate, db: Session = Depends(get_db)):
+    card = card_for_debt_name(db, debt.name) if debt.debt_type == "credit_card" else None
+    if card and card.debt_id is not None:
+        raise HTTPException(409, detail="This linked card already has a debt entry. Edit that entry to change its payoff terms.")
     db_debt = models.Debt(**debt.model_dump())
     db.add(db_debt)
+    if card:
+        db_debt.balance = card.balance
+        db.flush()
+        card.debt_id = db_debt.id
     db.commit()
     db.refresh(db_debt)
     return db_debt
@@ -48,6 +56,7 @@ def delete_debt(debt_id: int, db: Session = Depends(get_db)):
 @router.get("/summary", response_model=schemas.DebtSummary)
 def debt_summary(extra_payment: float = 0.0, db: Session = Depends(get_db)):
     debts = db.query(models.Debt).all()
+    linked_balance = sum(card.balance for card in additional_card_debts(db))
     debt_dicts = [
         {
             "name": d.name,
@@ -55,18 +64,18 @@ def debt_summary(extra_payment: float = 0.0, db: Session = Depends(get_db)):
             "interest_rate": d.interest_rate,
             "minimum_payment": d.minimum_payment,
         }
-        for d in debts
+        for d in debts if d.balance > 0
     ]
 
-    if not debt_dicts:
+    if not debt_dicts and not linked_balance:
         raise HTTPException(status_code=404, detail="No debts on file yet")
 
     snowball = build_payoff_plan(debt_dicts, "snowball", extra_payment)
     avalanche = build_payoff_plan(debt_dicts, "avalanche", extra_payment)
 
-    total_balance = round(sum(d["balance"] for d in debt_dicts), 2)
+    total_balance = round(sum(d["balance"] for d in debt_dicts) + linked_balance, 2)
     total_minimum = round(sum(d["minimum_payment"] for d in debt_dicts), 2)
-    avg_rate = round(sum(d["interest_rate"] for d in debt_dicts) / len(debt_dicts), 2)
+    avg_rate = round(sum(d["interest_rate"] for d in debt_dicts) / len(debt_dicts), 2) if debt_dicts else 0
     score = debt_freedom_score(debt_dicts, min(snowball["months_to_payoff"], avalanche["months_to_payoff"]))
 
     return {

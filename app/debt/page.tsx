@@ -9,6 +9,7 @@ import AddDebtModal from "@/components/debt/AddDebtModal";
 import PayoffChart from "@/components/debt/PayoffChart";
 import StrategyToggle from "@/components/debt/StrategyToggle";
 import KpiCard from "@/components/dashboard/KpiCard";
+import { money } from "@/lib/wealth-tools";
 
 export default function DebtCenterPage() {
   const queryClient = useQueryClient();
@@ -21,11 +22,16 @@ export default function DebtCenterPage() {
     queryKey: ["debts"],
     queryFn: api.listDebts,
   });
+  const { data: syncedCards = [] } = useQuery({
+    queryKey: ["capital-one", "cards"],
+    queryFn: api.listCapitalOneCards,
+  });
+  const balanceOnlyCards = syncedCards.filter((card) => card.debt_id === null);
 
   const { data: summary } = useQuery({
     queryKey: ["debts", "summary", extraPayment],
     queryFn: () => api.getSummary(extraPayment),
-    enabled: debts.length > 0,
+    enabled: debts.length > 0 || balanceOnlyCards.some((card) => card.balance > 0),
   });
 
   const invalidateDebts = () => {
@@ -91,7 +97,7 @@ export default function DebtCenterPage() {
         </div>
       )}
 
-      {debts.length === 0 && !error && (
+      {debts.length === 0 && balanceOnlyCards.length === 0 && !error && (
         <div className="bg-mm-surface border border-mm-border rounded-card p-10 text-center">
           <p className="text-mm-text font-medium mb-1">No debts on file yet</p>
           <p className="text-mm-muted text-sm mb-4">
@@ -120,7 +126,22 @@ export default function DebtCenterPage() {
         </div>
       )}
 
-      {summary && plan && (
+      {balanceOnlyCards.length > 0 && (
+        <section aria-label="Linked Capital One cards" className="rounded-card border border-mm-border bg-mm-surface p-5 shadow-card">
+          <h2 className="font-display font-semibold text-mm-text">Linked Capital One cards</h2>
+          <div className="mt-3 divide-y divide-mm-border">
+            {balanceOnlyCards.map((card) => (
+              <div key={card.name} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="text-mm-text">{card.name}</span>
+                <span className="font-mono text-mm-text">{money(card.balance)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-mm-muted">These balances count toward what you owe. Payoff estimates use debts with a saved rate and monthly payment.</p>
+        </section>
+      )}
+
+      {summary && plan && debts.some((debt) => debt.balance > 0) && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <KpiCard
@@ -129,7 +150,7 @@ export default function DebtCenterPage() {
               icon={PiggyBank}
             />
             <KpiCard
-              label="Debt-Free Date"
+              label={balanceOnlyCards.some((card) => card.balance > 0) ? "Modeled Payoff Date" : "Debt-Free Date"}
               value={plan.payoff_date}
               changeLabel={`${plan.months_to_payoff} months away`}
               trend="neutral"
