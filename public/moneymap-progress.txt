@@ -1,0 +1,56 @@
+MoneyMap 4.0 — Project progress
+Updated December 19, 2026
+
+MoneyMap is a personal finance dashboard. This handoff describes software
+capabilities, deployment, and verification. It contains no personal balances,
+account identifiers, credentials, or financial records.
+
+What shipped
+- Plaid account sync supports Fidelity investments, Chase checking and savings,
+  Climate First savings, Fifth Third checking, and Capital One credit cards.
+  These are supported integrations. Connection status and last sync times
+  are available inside the signed-in Settings page.
+- Linked Capital One balances feed debt and net-worth totals. Existing matching
+  debt records can receive the synced balance. Synced balance-only cards count
+  toward liabilities without an inferred interest rate or monthly payment.
+- Wealth Briefing shows recorded net worth and what changed since the last
+  visit on that browser. War Room compares putting extra money toward debt
+  or cash reserves.
+- Private Briefing shows a gold scan while the dashboard loads. Sign-in starts
+  the net-worth request early. When the server is slow, a returning browser can
+  display a dated saved net worth while it waits for the server. The dashboard
+  waits for the relevant data before showing a financial grade or debt total.
+- The compact ticker at /ticker reads MoneyMap's saved net-worth totals every
+  minute while open. Dashboard refresh and ticker polling read MoneyMap data.
+  They do not start new Plaid bank syncs.
+
+Deployment and verification
+- The Next.js frontend is deployed on Netlify from the main branch. A FastAPI
+  service on Render handles authenticated financial data and bank connections.
+- The production build passed. The loading screen, dated saved balance, and
+  recovery from a failed request were tested with simulated data. The fallback
+  and the return to current MoneyMap data were also observed on the live site.
+- Render's free service may take time to wake up after inactivity. The saved
+  balance fallback makes the wait more useful while the service wakes up.
+- M&T mortgage and SoFi personal-loan bank feeds were not verified in this work.
+  The ticker route is in the codebase. Windows desktop behavior was not
+  re-certified as part of the Private Briefing release.
+
+Source commits
+- Private Briefing and faster startup
+  https://github.com/srw89314-dev/moneymap4/commit/cd0c281da311159aff8169ad10b7b02dab5c62a3
+- Capital One card balance sync
+  https://github.com/srw89314-dev/moneymap4/commit/bdf7eed6332f679de31766ad3b773cd8db875863
+- Fifth Third checking sync
+  https://github.com/srw89314-dev/moneymap4/commit/2050346afad96db61f9120700cc9ad1289479c1d
+- Climate First savings sync
+  https://github.com/srw89314-dev/moneymap4/commit/5391183043cf14bff1de9b0780c2a339e877b6a6
+- Chase checking and savings sync
+  https://github.com/srw89314-dev/moneymap4/commit/26f1d6b13834384731a1c6e00779f8d7015fd2bc
+- Wealth Briefing and War Room
+  https://github.com/srw89314-dev/moneymap4/commit/6d7ac4d8f99c72889e3227018a5bab67c7175bf9
+- Fidelity investment balance sync
+  https://github.com/srw89314-dev/moneymap4/commit/f2aabef43d86838c20489ce2c97d28358fe04a96
+
+Repository: https://github.com/srw89314-dev/moneymap4
+Live app: https://moneymap4.netlify.app/
